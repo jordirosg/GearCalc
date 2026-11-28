@@ -23,8 +23,8 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 - **Perfil de la dent generat per tall**: la cremallera ISO 53 rodola sobre la peça en brut i el
   perfil és la traça que hi deixa l'eina (evolvent, acord de peu i soscavament inclosos).
 - **Resultats** (amb explicació de cada fila): diàmetres d, d_b, d_w, d_a, d_f, de forma i d'inici
-  de contacte; gruixos s, s_b, s_w, s_a; grau de recobriment ε_α; joc de fons; lliscament específic
-  als extrems del contacte.
+  de contacte; gruixos s, s_b, s_w, s_a; grau de recobriment ε_α; joc de fons al peu de cada roda
+  (separació entre el seu fons i el cap de la conjugada); lliscament específic als extrems del contacte.
 - **Dades fabricació** (bloc plegable): perfil, m, a, j_n, z i x de cada roda i la **cota sobre k
   dents** W_k. k s'escull perquè els plats del micròmetre toquin els flancs el més a prop possible
   del diàmetre de referència d (i dins el flanc d'evolvent).
@@ -53,6 +53,10 @@ demanar-lo):
    2:1, 1:2…) amb les capes visibles, i el bloc **Dades fabricació**.
 2. **Dades** (valors d'entrada), avisos i **Resultats**.
 
+El botó queda desactivat mentre les entrades no donen cap parella vàlida, perquè el PDF sempre
+correspongui als valors que es veuen a Dades. Al peu de cada pàgina hi ha l'adreça des d'on s'ha
+obert l'aplicació; si s'executa en local, la pública (https://jordirosg.github.io/GearCalc/).
+
 ## Aplicació instal·lable (PWA)
 
 Es pot instal·lar al mòbil o a l'ordinador («Afegeix a la pantalla d'inici» / «Instal·la») i funciona
@@ -68,6 +72,7 @@ i `node eines/icona.mjs maskable`, i després `rsvg-convert` per als PNG.
 Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'aplica en cada arrencada:
 
 - **Valors per defecte**: z₁, z₂, m, a, perfil ISO 53 i joc de funcionament j_n (inicialment 0,150 mm).
+  Els valors inicials es defineixen només a `CONFIG_PER_DEFECTE` (`js/configuracio.js`).
 - **Tema**: sistema, clar o fosc.
 - **Colors** de perfil i farciment (amb opacitat) del pinyó, la roda i l'eina, i dels eixos i
   circumferències. Es desen per a cada tema.
@@ -101,6 +106,7 @@ l'evolvent i la trocoide analítiques, i que els punts de contacte cauen sobre l
 ```
 index.html            pàgina única: llenç a pantalla completa i calaix d'entrada
 css/styles.css        estils (temes clar i fosc)
+js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfic de lliscament específic (Chart.js des del CDN)
@@ -111,7 +117,6 @@ manifest.webmanifest  manifest de la PWA
 sw.js                 service worker (funcionament sense connexió)
 icones/               icones de l'aplicació
 eines/icona.mjs       generador de les icones
-js/ui.js              interfície: entrades, resultats, dibuix i navegació
 tests/                tests amb node --test
 ```
 

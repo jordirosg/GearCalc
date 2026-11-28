@@ -2,7 +2,10 @@
 import {
   calcularParella, contornRoda, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
 } from './geometry.js';
-import { crearGraficLliscament, actualitzarGraficLliscament } from './charts.js';
+import { crearGraficLliscament, actualitzarGraficLliscament, actualitzarColorsGrafic } from './charts.js';
+import {
+  CLAU_CONFIG, VARIABLE_CSS, normalitzarConfig, configPerDefecte, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut,
+} from './configuracio.js';
 import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixaGeneracio } from './generacio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,11 +18,20 @@ const f4 = fmt(4).format;
 const fZeta = (v) => (Number.isFinite(v) ? fmt(3).format(v) : '—'); // '—' si hi ha interferència
 
 // ---------------------------------------------------------------- estat
+let config = configPerDefecte();
+try {
+  config = normalitzarConfig(JSON.parse(localStorage.getItem(CLAU_CONFIG) || 'null'));
+} catch { /* emmagatzematge no disponible */ }
+
+// en arrencar: valors per defecte de la configuració; de l'última sessió només el repartiment i la velocitat
 let dades = { ...PER_DEFECTE };
 try {
   const desat = JSON.parse(localStorage.getItem(CLAU) || 'null');
-  if (desat && typeof desat === 'object') dades = { ...dades, ...desat };
+  if (desat && typeof desat === 'object') {
+    for (const k of ['relacioLog', 'velocitatLog']) if (Number.isFinite(desat[k])) dades[k] = desat[k];
+  }
 } catch { /* emmagatzematge no disponible */ }
+for (const k of ['z1', 'z2', 'm', 'a', 'perfil']) dades[k] = config.valors[k];
 
 let parella = null; // últim càlcul vàlid
 let camins = null; // Path2D del pinyó i de la roda
@@ -270,16 +282,127 @@ $('bloc-resultats').addEventListener('toggle', () => {
     localStorage.setItem(CLAU_UI, JSON.stringify({ resultatsOberts: $('bloc-resultats').open }));
   } catch { /* sense emmagatzematge */ }
 });
-const calaix = $('calaix');
-function obrirCalaix(obrir) {
-  calaix.classList.toggle('obert', obrir);
-  calaix.setAttribute('aria-hidden', String(!obrir));
-  $('btn-calaix').setAttribute('aria-expanded', String(obrir));
+// calaixos: Dades i Configuració (només un d'obert alhora)
+const calaixos = { dades: [$('calaix'), $('btn-calaix')], config: [$('configuracio'), $('btn-config')] };
+function obrirCalaix(obrir, quin = 'dades') {
+  for (const [nom, [el, boto]] of Object.entries(calaixos)) {
+    const ara = obrir && nom === quin;
+    el.classList.toggle('obert', ara);
+    el.setAttribute('aria-hidden', String(!ara));
+    boto.setAttribute('aria-expanded', String(ara));
+  }
 }
-$('btn-calaix').addEventListener('click', () => obrirCalaix(!calaix.classList.contains('obert')));
+const obert = (quin) => calaixos[quin][0].classList.contains('obert');
+$('btn-calaix').addEventListener('click', () => obrirCalaix(!obert('dades'), 'dades'));
+$('btn-config').addEventListener('click', () => {
+  if (!obert('config')) omplirConfig();
+  obrirCalaix(!obert('config'), 'config');
+});
 $('btn-tancar').addEventListener('click', () => obrirCalaix(false));
+$('btn-tancar-config').addEventListener('click', () => obrirCalaix(false));
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') obrirCalaix(false);
+});
+
+// ---------------------------------------------------------------- configuració
+function desarConfig() {
+  try { localStorage.setItem(CLAU_CONFIG, JSON.stringify(config)); } catch { /* sense emmagatzematge */ }
+}
+
+const sistemaFosc = matchMedia('(prefers-color-scheme: dark)');
+const temaActual = () => temaEfectiu(config.tema, sistemaFosc.matches);
+
+/** Aplica el tema i els colors de dibuix (variables CSS) i redibuixa. */
+function aplicarTema() {
+  const tema = temaActual();
+  const arrel = document.documentElement;
+  arrel.dataset.tema = tema;
+  const col = colorsTema(config, tema);
+  for (const [k, variable] of Object.entries(VARIABLE_CSS)) arrel.style.setProperty(variable, col[k]);
+  arrel.style.setProperty('--pinyo-brut', colorBrut(col.pinyoFarciment));
+  arrel.style.setProperty('--roda-brut', colorBrut(col.rodaFarciment));
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = getComputedStyle(arrel).getPropertyValue('--fons').trim();
+  llegirColors();
+  actualitzarColorsGrafic(grafic);
+  dibuixar();
+}
+
+const cfgValors = { z1: $('cfg-z1'), z2: $('cfg-z2'), m: $('cfg-m'), a: $('cfg-a'), joc: $('cfg-joc'), perfil: $('cfg-perfil') };
+
+/** Posa la configuració actual als controls de la pantalla de configuració. */
+function omplirConfig() {
+  for (const [k, el] of Object.entries(cfgValors)) {
+    el.value = String(config.valors[k]);
+    el.classList.remove('invalid');
+  }
+  for (const r of document.querySelectorAll('input[name="cfg-tema"]')) r.checked = r.value === config.tema;
+  const tema = temaActual();
+  $('cfg-colors-tema').textContent = `· tema ${tema}`;
+  const col = colorsTema(config, tema);
+  for (const el of document.querySelectorAll('[data-color]')) el.value = separarHex(col[el.dataset.color]).color;
+  for (const el of document.querySelectorAll('[data-opacitat]')) el.value = String(separarHex(col[el.dataset.opacitat]).opacitat);
+}
+
+for (const [k, el] of Object.entries(cfgValors)) {
+  el.addEventListener('input', () => {
+    const v = k === 'perfil' ? el.value : Number(el.value.replace(',', '.'));
+    const valid = k === 'perfil'
+      || (['z1', 'z2'].includes(k) ? Number.isInteger(v) && v >= 5 : Number.isFinite(v) && (k === 'joc' ? v >= 0 : v > 0));
+    el.classList.toggle('invalid', !valid);
+    if (!valid || el.value.trim() === '') return;
+    config.valors[k] = v;
+    desarConfig();
+  });
+}
+$('btn-cfg-actuals').addEventListener('click', () => {
+  const e = llegirEntrades();
+  for (const k of ['z1', 'z2', 'm', 'a', 'perfil']) config.valors[k] = e[k];
+  if (Number.isFinite(e.joc)) config.valors.joc = e.joc;
+  config = normalitzarConfig(config);
+  desarConfig();
+  omplirConfig();
+});
+$('btn-cfg-aplicar').addEventListener('click', () => {
+  aplicarValorsConfig();
+  obrirCalaix(true, 'dades');
+});
+function aplicarValorsConfig() {
+  for (const k of ['z1', 'z2', 'm', 'a', 'perfil']) entrades[k].value = String(config.valors[k]);
+  if (entrades.joc) entrades.joc.value = String(config.valors.joc);
+  aplicarTema();
+recalcular({ encaixar: true });
+}
+
+for (const r of document.querySelectorAll('input[name="cfg-tema"]')) {
+  r.addEventListener('change', () => {
+    config.tema = r.value;
+    desarConfig();
+    aplicarTema();
+    omplirConfig();
+  });
+}
+function canviColor(clau) {
+  const tema = temaActual();
+  const color = document.querySelector(`[data-color="${clau}"]`).value;
+  const op = document.querySelector(`[data-opacitat="${clau}"]`);
+  config.colors[tema][clau] = unirHex(color, op ? Number(op.value) : 1);
+  desarConfig();
+  aplicarTema();
+}
+for (const el of document.querySelectorAll('[data-color]')) el.addEventListener('input', () => canviColor(el.dataset.color));
+for (const el of document.querySelectorAll('[data-opacitat]')) el.addEventListener('input', () => canviColor(el.dataset.opacitat));
+$('btn-cfg-colors').addEventListener('click', () => {
+  config.colors[temaActual()] = {};
+  desarConfig();
+  aplicarTema();
+  omplirConfig();
+});
+$('btn-cfg-tot').addEventListener('click', () => {
+  config = configPerDefecte();
+  desarConfig();
+  aplicarTema();
+  omplirConfig();
 });
 
 // ---------------------------------------------------------------- dibuix
@@ -301,10 +424,9 @@ function llegirColors() {
     contacte: c('--contacte'),
   };
 }
-llegirColors();
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  llegirColors();
-  dibuixar();
+sistemaFosc.addEventListener('change', () => {
+  aplicarTema();
+  if (obert('config')) omplirConfig();
 });
 
 function crearCami(rw) {
@@ -647,4 +769,5 @@ window.addEventListener('resize', () => {
   dibuixar();
 });
 
+aplicarTema();
 recalcular({ encaixar: true });

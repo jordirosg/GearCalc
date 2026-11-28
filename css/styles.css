@@ -22,30 +22,28 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fons: #14161a;
-    --superficie: #1e2127;
-    --text: #e6e8ec;
-    --text-suau: #9aa1ad;
-    --vora: #343943;
-    --accent: #5b9dff;
-    --pinyo: #6ea2ff;
-    --pinyo-farciment: rgba(110, 162, 255, 0.18);
-    --roda: #ff9a5c;
-    --roda-farciment: rgba(255, 154, 92, 0.16);
-    --auxiliar: #6e7580;
-    --linia-engranament: #3ccf87;
-    --error: #ff6b6b;
-    --avis: #f0b440;
-    --ombra: 0 6px 24px rgba(0, 0, 0, 0.5);
-    --eina: #a7b8ca;
-    --eina-farciment: rgba(167, 184, 202, 0.16);
-    --pinyo-brut: rgba(110, 162, 255, 0.32);
-    --contacte: #ff5fa2;
-    --roda-brut: rgba(255, 154, 92, 0.30);
-    color-scheme: dark;
-  }
+:root[data-tema="fosc"] {
+  --fons: #14161a;
+  --superficie: #1e2127;
+  --text: #e6e8ec;
+  --text-suau: #9aa1ad;
+  --vora: #343943;
+  --accent: #5b9dff;
+  --pinyo: #6ea2ff;
+  --pinyo-farciment: rgba(110, 162, 255, 0.18);
+  --roda: #ff9a5c;
+  --roda-farciment: rgba(255, 154, 92, 0.16);
+  --auxiliar: #6e7580;
+  --linia-engranament: #3ccf87;
+  --error: #ff6b6b;
+  --avis: #f0b440;
+  --ombra: 0 6px 24px rgba(0, 0, 0, 0.5);
+  --eina: #a7b8ca;
+  --eina-farciment: rgba(167, 184, 202, 0.16);
+  --pinyo-brut: rgba(110, 162, 255, 0.32);
+  --contacte: #ff5fa2;
+  --roda-brut: rgba(255, 154, 92, 0.30);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -318,3 +316,17 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .taula .roda { color: var(--roda); }
 
 .grafic { position: relative; height: 220px; }
+
+/* configuració */
+.subtitol { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.segmentat { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--vora); border-radius: 10px; background: var(--fons); }
+.segmentat label { flex: 1; flex-direction: row; justify-content: center; align-items: center; padding: 6px 4px; border-radius: 7px; cursor: pointer; color: var(--text-suau); font-size: 14px; }
+.segmentat input { position: absolute; opacity: 0; pointer-events: none; }
+.segmentat label:has(input:checked) { background: var(--accent); color: var(--superficie); }
+.segmentat label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+.taula-colors td { vertical-align: middle; }
+.taula-colors td:not(:first-child) { white-space: nowrap; }
+.taula-colors .farciment { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.taula-colors td:first-child { color: var(--text); }
+input[type="color"] { width: 40px; height: 30px; padding: 0 2px; border: 1px solid var(--vora); border-radius: 6px; background: var(--fons); cursor: pointer; }
+.taula-colors input[type="range"] { width: 64px; height: 24px; }

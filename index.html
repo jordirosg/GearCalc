@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#14161a">
   <title>gearcalc</title>
+  <script>
+    // tema abans de pintar res, per evitar el parpelleig
+    try {
+      const t = (JSON.parse(localStorage.getItem('gearcalc.config') || '{}') || {}).tema;
+      const fosc = t === 'fosc' || (t !== 'clar' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.tema = fosc ? 'fosc' : 'clar';
+    } catch { document.documentElement.dataset.tema = 'clar'; }
+  </script>
   <link rel="stylesheet" href="css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" defer></script>
   <script type="module" src="js/ui.js"></script>
@@ -14,6 +22,7 @@
 
   <div class="barra" role="toolbar" aria-label="Controls de vista">
     <button id="btn-calaix" class="boto-flotant" aria-controls="calaix" aria-expanded="false" title="Dades">☰</button>
+    <button id="btn-config" class="boto-flotant" aria-controls="configuracio" aria-expanded="false" title="Configuració">⚙</button>
     <button id="btn-animar" class="boto-flotant" title="Girar / aturar">▶</button>
     <button id="btn-engranament" class="boto-flotant" title="Ampliar la zona d'engranament">◎</button>
     <button id="btn-encaixar" class="boto-flotant" title="Veure-ho tot">⤢</button>
@@ -96,6 +105,67 @@
       <label class="casella"><input type="checkbox" id="veure-primitives" checked> Circumferències primitives de funcionament</label>
       <label class="casella"><input type="checkbox" id="veure-base" checked> Circumferències base</label>
       <label class="casella"><input type="checkbox" id="veure-linia"> Línia d'engranament</label>
+    </section>
+  </aside>
+  <aside id="configuracio" class="calaix" aria-hidden="true">
+    <header class="calaix-capcalera">
+      <h1>Configuració</h1>
+      <button id="btn-tancar-config" class="boto-icona" title="Tancar">✕</button>
+    </header>
+
+    <section>
+      <h2>Valors per defecte</h2>
+      <p class="nota">Són els valors amb què arrenca l'aplicació.</p>
+      <div class="graella">
+        <label>Dents pinyó z₁<input id="cfg-z1" type="number" min="5" step="1" inputmode="numeric"></label>
+        <label>Dents roda z₂<input id="cfg-z2" type="number" min="5" step="1" inputmode="numeric"></label>
+        <label>Mòdul m (mm)<input id="cfg-m" type="number" min="0.05" step="0.05" inputmode="decimal"></label>
+        <label>Dist. centres a (mm)<input id="cfg-a" type="number" min="0" step="0.1" inputmode="decimal"></label>
+        <label>Joc de funcionament j_n (mm)<input id="cfg-joc" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Perfil ISO 53
+          <select id="cfg-perfil">
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+        </label>
+      </div>
+      <p class="nota">
+        <button id="btn-cfg-actuals" class="boto-text" title="Desa com a valors per defecte els valors de Dades">Agafa els de Dades</button>
+        <button id="btn-cfg-aplicar" class="boto-text" title="Posa aquests valors a Dades">Aplica a Dades</button>
+      </p>
+    </section>
+
+    <section>
+      <h2>Tema</h2>
+      <div class="segmentat" role="radiogroup" aria-label="Tema">
+        <label><input type="radio" name="cfg-tema" value="sistema"> Sistema</label>
+        <label><input type="radio" name="cfg-tema" value="clar"> Clar</label>
+        <label><input type="radio" name="cfg-tema" value="fosc"> Fosc</label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Colors <span id="cfg-colors-tema" class="subtitol"></span></h2>
+      <table class="taula taula-colors">
+        <thead><tr><th></th><th>Perfil</th><th>Farciment</th></tr></thead>
+        <tbody>
+          <tr><td>Pinyó</td><td><input type="color" data-color="pinyo"></td>
+            <td><div class="farciment"><input type="color" data-color="pinyoFarciment"><input type="range" data-opacitat="pinyoFarciment" min="0" max="1" step="0.01" title="Opacitat"></div></td></tr>
+          <tr><td>Roda</td><td><input type="color" data-color="roda"></td>
+            <td><div class="farciment"><input type="color" data-color="rodaFarciment"><input type="range" data-opacitat="rodaFarciment" min="0" max="1" step="0.01" title="Opacitat"></div></td></tr>
+          <tr><td>Eina</td><td><input type="color" data-color="eina"></td>
+            <td><div class="farciment"><input type="color" data-color="einaFarciment"><input type="range" data-opacitat="einaFarciment" min="0" max="1" step="0.01" title="Opacitat"></div></td></tr>
+          <tr><td>Eixos i circumferències</td><td><input type="color" data-color="eixos"></td><td></td></tr>
+        </tbody>
+      </table>
+      <p class="nota">Els colors es desen per a cada tema.
+        <button id="btn-cfg-colors" class="boto-text">Colors per defecte</button></p>
+    </section>
+
+    <section>
+      <p class="nota"><button id="btn-cfg-tot" class="boto-text">Restaura tota la configuració</button></p>
     </section>
   </aside>
 </body>

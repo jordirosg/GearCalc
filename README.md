@@ -36,7 +36,16 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
   - línies de referència: d, d_b, línia de rodolament, desplaçament x·m, angle α i límit de
     soscavament (d/2)·sin²α.
 - Velocitat de l'animació regulable (×0,05 – ×2), zoom amb la roda del ratolí o pessigant, i
-  desplaçament arrossegant. Tema clar i fosc segons el sistema.
+  desplaçament arrossegant.
+
+## Configuració
+
+Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'aplica en cada arrencada:
+
+- **Valors per defecte**: z₁, z₂, m, a, perfil ISO 53 i joc de funcionament j_n (inicialment 0,150 mm).
+- **Tema**: sistema, clar o fosc.
+- **Colors** de perfil i farciment (amb opacitat) del pinyó, la roda i l'eina, i dels eixos i
+  circumferències. Es desen per a cada tema.
 
 ## Ús en local
 
@@ -70,6 +79,7 @@ css/styles.css        estils (temes clar i fosc)
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfic de lliscament específic (Chart.js des del CDN)
+js/configuracio.js    configuració: valors per defecte, tema i colors
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 tests/                tests amb node --test
 ```

@@ -65,3 +65,19 @@ export function actualitzarGraficLliscament(grafic, dades) {
   grafic.options.scales.y.max = 1;
   grafic.update();
 }
+
+/** Torna a llegir els colors del tema (després de canviar el tema o els colors). */
+export function actualitzarColorsGrafic(grafic) {
+  if (!grafic) return;
+  const text = color('--text-suau');
+  const graella = color('--vora');
+  grafic.data.datasets[0].borderColor = color('--pinyo');
+  grafic.data.datasets[1].borderColor = color('--roda');
+  for (const eix of Object.values(grafic.options.scales)) {
+    eix.title.color = text;
+    eix.ticks.color = text;
+    eix.grid.color = graella;
+  }
+  grafic.options.plugins.legend.labels.color = text;
+  grafic.update();
+}

@@ -487,6 +487,39 @@ export function calcularParella({ z1, z2, m, a, perfil = 'A', relacio = 1, joc =
 }
 
 /**
+ * Cota sobre k dents (Wildhaber): distància entre dos plans paral·lels tangents a flancs
+ * oposats, abraçant k dents. És tangent a les dues evolvents i val W_k = (k − 1) p_b + s_b.
+ * Retorna { k, W, dTangencia }: dTangencia és el diàmetre on els plans toquen els flancs.
+ */
+export function cotaSobreDents(roda, k) {
+  const rb = roda.db / 2;
+  const pb = Math.PI * roda.m * Math.cos(roda.alpha);
+  const W = (k - 1) * pb + roda.sb;
+  return { k, W, dTangencia: 2 * Math.hypot(rb, W / 2) };
+}
+
+/**
+ * Nombre de dents de mesura k: el que fa que els plans de la cota toquin els flancs
+ * el més a prop possible del diàmetre de referència d. Si pot, es queda dins el flanc
+ * d'evolvent útil (entre el diàmetre de forma i el cap).
+ * Retorna cotaSobreDents(roda, k) amb dinsFlanc (true si la tangència cau dins el flanc).
+ */
+export function cotaFabricacio(roda) {
+  const dMin = roda.dNf ?? roda.db;
+  const dMax = roda.flanc ? 2 * roda.flanc.rCap : roda.da;
+  let millor = null;
+  for (let k = 1; k < roda.z; k++) {
+    const c = cotaSobreDents(roda, k);
+    c.dinsFlanc = c.dTangencia >= dMin - 1e-9 && c.dTangencia <= dMax + 1e-9;
+    c.distancia = Math.abs(c.dTangencia - roda.d);
+    if (!millor || (c.dinsFlanc && !millor.dinsFlanc)
+      || (c.dinsFlanc === millor.dinsFlanc && c.distancia < millor.distancia)) millor = c;
+  }
+  delete millor.distancia;
+  return millor;
+}
+
+/**
  * Línia d'acció activa amb el pinyó girant en sentit antihorari (motor).
  * Sistema de la parella: centre del pinyó O1 = (0, a/2), centre de la roda O2 = (0, −a/2), Y amunt.
  * El contacte avança de T1 cap a T2 amb la velocitat de la circumferència base del pinyó.

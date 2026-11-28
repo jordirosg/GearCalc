@@ -18,6 +18,8 @@ import {
   finestraGeneracio,
   liniaAccio,
   contactesActius,
+  cotaSobreDents,
+  cotaFabricacio,
 } from '../js/geometry.js';
 
 const aprop = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} ≠ ${b} (tol ${tol})`);
@@ -347,4 +349,46 @@ test('lliscament als extrems: sense valor si hi ha interferència', () => {
   const p = calcularParella({ z1: 8, z2: 8, m: 1, a: 8, perfil: 'C' });
   assert.ok(p.gA <= 0);
   assert.ok(Number.isNaN(p.zeta1A));
+});
+
+test('cota sobre k dents: fórmula ISO i tangència a les evolvents', () => {
+  const p = calcularParella({ z1: 17, z2: 40, m: 2, a: 58, relacio: 1.1, joc: 0.15 });
+  for (const r of p.rodes) {
+    const { m, z, x, alpha } = r;
+    for (const k of [2, 3, 5]) {
+      const c = cotaSobreDents(r, k);
+      // W_k = m cos α [(k − 0,5) π + z inv α] + 2 x m sin α
+      aprop(c.W, m * Math.cos(alpha) * ((k - 0.5) * Math.PI + z * inv(alpha)) + 2 * x * m * Math.sin(alpha), 1e-12);
+      if (c.dTangencia < r.dNf || c.dTangencia > 2 * r.flanc.rCap) continue; // tangència fora de l'evolvent
+      // sobre el flanc tallat: plans perpendiculars a l'eix de simetria de les k dents
+      const gamma = (((k - 1) / 2) * 2 * Math.PI) / z; // eix de la darrera dent
+      let max = -Infinity;
+      let Rmax = 0;
+      for (const { R, beta } of r.flanc.punts) {
+        if (R < r.flanc.rForma) continue; // la boca del calibre entra al buit: només toca l'evolvent
+        const xx = R * Math.sin(gamma + beta);
+        if (xx > max) { max = xx; Rmax = R; }
+      }
+      aprop(2 * max, c.W, 2e-4 * m, `W_${k} sobre el perfil tallat`);
+      aprop(2 * Rmax, c.dTangencia, 0.05 * m, `d de tangència k=${k}`);
+    }
+  }
+});
+
+test('cota de fabricació: k amb la tangència més propera a d', () => {
+  // engranatge normal z = 40: k = 5 (clàssic z α / 180° + 0,5 ≈ 4,9)
+  const p = calcularParella({ z1: 40, z2: 40, m: 1, a: 40 });
+  assert.equal(cotaFabricacio(p.rodes[0]).k, 5);
+  for (const [z1, z2, a] of [[17, 40, 58], [12, 60, 73], [25, 31, 56.5]]) {
+    const q = calcularParella({ z1, z2, m: 2, a, joc: 0.15 });
+    for (const r of q.rodes) {
+      const c = cotaFabricacio(r);
+      assert.ok(c.dinsFlanc, `dins el flanc z=${r.z}`);
+      for (let k = 1; k < r.z; k++) {
+        const o = cotaSobreDents(r, k);
+        const dins = o.dTangencia >= r.dNf - 1e-9 && o.dTangencia <= 2 * r.flanc.rCap + 1e-9;
+        if (dins) assert.ok(Math.abs(c.dTangencia - r.d) <= Math.abs(o.dTangencia - r.d) + 1e-12, `k=${k} millor que ${c.k}`);
+      }
+    }
+  }
 });

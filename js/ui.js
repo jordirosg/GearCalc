@@ -1,6 +1,6 @@
 // Interfície: calaix d'entrada, llenç a pantalla completa (pinyó a dalt, roda a baix).
 import {
-  calcularParella, contornRoda, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
+  calcularParella, cotaFabricacio, contornRoda, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
 } from './geometry.js';
 import { crearGraficLliscament, actualitzarGraficLliscament, actualitzarColorsGrafic } from './charts.js';
 import {
@@ -111,6 +111,7 @@ function recalcular({ encaixar = false } = {}) {
     camins = parella.rodes.map((rw) => crearCami(rw));
     generacions = parella.rodes.map((rw) => prepararGeneracio(rw));
     pintarResultats();
+    pintarFabricacio();
     actualitzarGraficLliscament(grafic, lliscamentEspecific(parella));
     $('extrems-lliscament').textContent =
       `ζ₁ a A = ${fZeta(parella.zeta1A)} · ζ₂ a E = ${fZeta(parella.zeta2E)}`;
@@ -199,8 +200,42 @@ function pintarResultats() {
     '</tbody>';
 }
 
+/** Bloc «Dades fabricació»: el que cal per tallar i verificar la parella. */
+function pintarFabricacio() {
+  const { z1, z2, m, a, perfil, joc } = parella.entrada;
+  const [p, r] = parella.rodes;
+  const cotes = parella.rodes.map((w) => cotaFabricacio(w));
+  const fila = (n, ajuda, ...v) => (v.length === 1
+    ? `<tr><td>${etiqueta(n, ajuda)}</td><td>${v[0]}</td></tr>`
+    : `<tr><td>${etiqueta(n, ajuda)}</td><td>${v[0]}</td><td>${v[1]}</td></tr>`);
+  $('taula-fabricacio-parella').innerHTML =
+    fila('Perfil ISO 53', AJUDA.perfil, perfil) +
+    fila('Mòdul m (mm)', '', f3(m)) +
+    fila('Dist. centres a (mm)', '', f3(a)) +
+    fila('Joc j_n (mm)', AJUDA.joc, f3(joc));
+  $('taula-fabricacio').innerHTML =
+    '<thead><tr><th></th><th class="pinyo">Pinyó</th><th class="roda">Roda</th></tr></thead><tbody>' +
+    fila('z', AJUDA.z, String(z1), String(z2)) +
+    fila('x', AJUDA.x, f4(p.x), f4(r.x)) +
+    fila('k (dents de mesura)', AJUDA.kMesura, String(cotes[0].k), String(cotes[1].k)) +
+    fila('W_k cota sobre k dents (mm)', AJUDA.W, f3(cotes[0].W), f3(cotes[1].W)) +
+    fila('d tangència (mm)', AJUDA.dTangencia, f3(cotes[0].dTangencia), f3(cotes[1].dTangencia)) +
+    fila('d referència (mm)', AJUDA.d, f3(p.d), f3(r.d)) +
+    '</tbody>';
+  const fora = ['pinyó', 'roda'].filter((_, i) => !cotes[i].dinsFlanc);
+  $('nota-fabricacio').textContent = fora.length
+    ? `Atenció: a la ${fora.join(' i a la ')} cap k fa tocar els plans dins el flanc d'evolvent; la cota no és fiable.`
+    : '';
+  $('nota-fabricacio').hidden = !fora.length;
+}
+
 // ---------------------------------------------------------------- ajuda de les taules
 const AJUDA = {
+  perfil: 'Perfil de referència de la cremallera generadora (ISO 53:1998). α_P = 20°, h_aP = 1 m.',
+  joc: 'Joc normal entre flancs: el que deixa la parella muntada a la distància a.',
+  kMesura: "Nombre de dents que abraça el micròmetre de plats. S'escull perquè els plats toquin els flancs el més a prop possible del diàmetre de referència d.",
+  W: 'Cota sobre k dents (Wildhaber): W_k = m cos α [(k − 0,5) π + z inv α] + 2 x m sin α. Inclou l\'aprimament pel joc.',
+  dTangencia: 'Diàmetre on els plats del micròmetre toquen els flancs: d = √(d_b² + W_k²).',
   a0: 'Distància entre centres sense desplaçament: a₀ = m (z₁ + z₂) / 2.',
   alphaW: "Angle de pressió de funcionament. Surt de la distància entre centres: cos α_w = a₀ cos α / a. Amb a = a₀ val 20°.",
   sumaX: 'Suma de desplaçaments que dona joc nul a la distància entre centres a. Fixada per a; el lliscador només la reparteix entre pinyó i roda.',
@@ -283,12 +318,18 @@ const CLAU_UI = 'gearcalc.ui';
 try {
   const ui = JSON.parse(localStorage.getItem(CLAU_UI) || '{}');
   if (ui.resultatsOberts === false) $('bloc-resultats').open = false;
+  if (ui.fabricacioOberts === false) $('bloc-fabricacio').open = false;
 } catch { /* emmagatzematge no disponible */ }
-$('bloc-resultats').addEventListener('toggle', () => {
-  try {
-    localStorage.setItem(CLAU_UI, JSON.stringify({ resultatsOberts: $('bloc-resultats').open }));
-  } catch { /* sense emmagatzematge */ }
-});
+for (const id of ['bloc-resultats', 'bloc-fabricacio']) {
+  $(id).addEventListener('toggle', () => {
+    try {
+      localStorage.setItem(CLAU_UI, JSON.stringify({
+        resultatsOberts: $('bloc-resultats').open,
+        fabricacioOberts: $('bloc-fabricacio').open,
+      }));
+    } catch { /* sense emmagatzematge */ }
+  });
+}
 // calaixos: Dades i Configuració (només un d'obert alhora)
 const calaixos = { dades: [$('calaix'), $('btn-calaix')], config: [$('configuracio'), $('btn-config')] };
 function obrirCalaix(obrir, quin = 'dades') {

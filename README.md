@@ -25,6 +25,9 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 - **Resultats** (amb explicació de cada fila): diàmetres d, d_b, d_w, d_a, d_f, de forma i d'inici
   de contacte; gruixos s, s_b, s_w, s_a; grau de recobriment ε_α; joc de fons; lliscament específic
   als extrems del contacte.
+- **Dades fabricació** (bloc plegable): perfil, m, a, j_n, z i x de cada roda i la **cota sobre k
+  dents** W_k. k s'escull perquè els plats del micròmetre toquin els flancs el més a prop possible
+  del diàmetre de referència d (i dins el flanc d'evolvent).
 - **Avisos**: soscavament, dent punxeguda, gruix al cap petit, interferència i recobriment baix.
 - **Gràfic de lliscament específic** al llarg de la línia d'engranament (Chart.js).
 

@@ -44,6 +44,15 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 - Velocitat de l'animació regulable (×0,05 – ×2), zoom amb la roda del ratolí o pessigant, i
   desplaçament arrossegant.
 
+## PDF
+
+Botó **PDF** de la pantalla principal. Genera un A4 de dues pàgines (jsPDF, carregat només en
+demanar-lo):
+
+1. Dibuix vectorial de la parella, en la posició actual, a escala normalitzada (ISO 5455: 1:1,
+   2:1, 1:2…) amb les capes visibles, i el bloc **Dades fabricació**.
+2. **Dades** (valors d'entrada), avisos i **Resultats**.
+
 ## Configuració
 
 Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'aplica en cada arrencada:
@@ -86,6 +95,8 @@ js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, con
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfic de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors
+js/pdf.js             exportació a PDF
+js/vendor/            jsPDF 4.2.1 (MIT) i subconjunt de la font DejaVu Sans
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 tests/                tests amb node --test
 ```

@@ -1,11 +1,12 @@
 // Interfície: calaix d'entrada, llenç a pantalla completa (pinyó a dalt, roda a baix).
 import {
-  calcularParella, cotaFabricacio, contornRoda, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
+  calcularParella, cotaFabricacio, contornRoda, anglesParella, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
 } from './geometry.js';
 import { crearGraficLliscament, actualitzarGraficLliscament, actualitzarColorsGrafic } from './charts.js';
 import {
   CLAU_CONFIG, VARIABLE_CSS, normalitzarConfig, configPerDefecte, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut,
 } from './configuracio.js';
+import { crearPdf } from './pdf.js';
 import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixaGeneracio } from './generacio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -155,78 +156,103 @@ function elementAvis({ nivell, text }) {
   return li;
 }
 
+// Files de les taules: [etiqueta, [valors...], ajuda]. Les fan servir el calaix i el PDF.
+function filesResultatsParella() {
+  return [
+    ['a₀ (mm)', [f3(parella.a0)], AJUDA.a0],
+    ['α_w (°)', [f3(radAGraus(parella.alphaW))], AJUDA.alphaW],
+    ['x₁ + x₂ (joc nul)', [f4(parella.sumaX)], AJUDA.sumaX],
+    ['x₁ + x₂ (amb joc)', [f4(parella.sumaXE)], AJUDA.sumaXE],
+    ['Joc j_t a d_w (mm)', [f3(parella.jocTangencial)], AJUDA.jocTangencial],
+    ['k · m (mm)', [f4(parella.k * parella.entrada.m)], AJUDA.k],
+    ['ε_α', [f3(parella.epsilonAlpha)], AJUDA.epsilonAlpha],
+    ['Joc de fons c (mm)', [f3(parella.jocFons[0])], AJUDA.jocFons],
+    ['ζ₁ a A (peu del pinyó)', [fZeta(parella.zeta1A)], AJUDA.zeta1A],
+    ['ζ₂ a E (peu de la roda)', [fZeta(parella.zeta2E)], AJUDA.zeta2E],
+  ];
+}
+
+function filesResultatsRodes() {
+  const perRoda = (fn) => parella.rodes.map(fn);
+  return [
+    ['z', perRoda((w) => String(w.z)), AJUDA.z],
+    ['x', perRoda((w) => f4(w.x)), AJUDA.x],
+    ['x_min (soscavament)', perRoda((w) => f4(w.xMin)), AJUDA.xMin],
+    ['d (mm)', perRoda((w) => f3(w.d)), AJUDA.d],
+    ['d_b (mm)', perRoda((w) => f3(w.db)), AJUDA.db],
+    ['d_w (mm)', perRoda((w) => f3(w.dw)), AJUDA.dw],
+    ['d_a (mm)', perRoda((w) => f3(w.da)), AJUDA.da],
+    ['d_f (mm)', perRoda((w) => f3(w.df)), AJUDA.df],
+    ['d_Nf forma (mm)', perRoda((w) => f3(w.dNf)), AJUDA.dNf],
+    ['d inici contacte (mm)', perRoda((w) => (Number.isFinite(w.dSAP) ? f3(w.dSAP) : '—')), AJUDA.dSAP],
+    ['s (mm)', perRoda((w) => f3(w.s)), AJUDA.s],
+    ['s_b (mm)', perRoda((w) => f3(w.sb)), AJUDA.sb],
+    ['s_w (mm)', perRoda((w) => f3(w.sw)), AJUDA.sw],
+    ['s_a (mm)', perRoda((w) => f3(w.sa)), AJUDA.sa],
+  ];
+}
+
+/** Dades fabricació: el que cal per tallar i verificar la parella. */
+function filesFabricacio() {
+  const { m, a, perfil, joc } = parella.entrada;
+  const cotes = parella.rodes.map((w) => cotaFabricacio(w));
+  const perRoda = (fn) => parella.rodes.map(fn);
+  const fora = ['pinyó', 'roda'].filter((_, i) => !cotes[i].dinsFlanc);
+  return {
+    parella: [
+      ['Perfil ISO 53', [perfil], AJUDA.perfil],
+      ['Mòdul m (mm)', [f3(m)], ''],
+      ['Dist. centres a (mm)', [f3(a)], ''],
+      ['Joc j_n (mm)', [f3(joc)], AJUDA.joc],
+    ],
+    rodes: [
+      ['z', perRoda((w) => String(w.z)), AJUDA.z],
+      ['x', perRoda((w) => f4(w.x)), AJUDA.x],
+      ['k (dents de mesura)', cotes.map((c) => String(c.k)), AJUDA.kMesura],
+      ['W_k cota sobre k dents (mm)', cotes.map((c) => f3(c.W)), AJUDA.W],
+      ['d tangència (mm)', cotes.map((c) => f3(c.dTangencia)), AJUDA.dTangencia],
+      ['d referència (mm)', perRoda((w) => f3(w.d)), AJUDA.d],
+    ],
+    nota: fora.length
+      ? `Atenció: a la ${fora.join(' i a la ')} cap k fa tocar els plans dins el flanc d'evolvent; la cota no és fiable.`
+      : '',
+  };
+}
+
+/** Valors d'entrada, per al PDF. */
+function filesEntrades() {
+  const { z1, z2, m, a, perfil, joc, relacio } = parella.entrada;
+  return [
+    ['Dents pinyó z₁', [String(z1)]],
+    ['Dents roda z₂', [String(z2)]],
+    ['Mòdul m (mm)', [f3(m)]],
+    ['Dist. centres a (mm)', [f3(a)]],
+    ['Joc j_n (mm)', [f3(joc)]],
+    ['Perfil de referència ISO 53', [perfil]],
+    ['s_b1 / s_b2', [f3(relacio)]],
+  ];
+}
+
+const htmlFiles = (files) => files
+  .map(([n, v, ajuda]) => `<tr><td>${etiqueta(n, ajuda)}</td>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`)
+  .join('');
+const CAP_RODES = '<thead><tr><th></th><th class="pinyo">Pinyó</th><th class="roda">Roda</th></tr></thead>';
+
 function pintarResultats() {
   const llista = $('avisos');
   llista.innerHTML = '';
   if (parella.avisos.length === 0) llista.append(elementAvis({ nivell: 'ok', text: 'Sense avisos.' }));
   for (const a of parella.avisos) llista.append(elementAvis(a));
-
-  const filesParella = [
-    ['a₀ (mm)', f3(parella.a0), AJUDA.a0],
-    ['α_w (°)', f3(radAGraus(parella.alphaW)), AJUDA.alphaW],
-    ['x₁ + x₂ (joc nul)', f4(parella.sumaX), AJUDA.sumaX],
-    ['x₁ + x₂ (amb joc)', f4(parella.sumaXE), AJUDA.sumaXE],
-    ['Joc j_t a d_w (mm)', f3(parella.jocTangencial), AJUDA.jocTangencial],
-    ['k · m (mm)', f4(parella.k * parella.entrada.m), AJUDA.k],
-    ['ε_α', f3(parella.epsilonAlpha), AJUDA.epsilonAlpha],
-    ['Joc de fons c (mm)', f3(parella.jocFons[0]), AJUDA.jocFons],
-    ['ζ₁ a A (peu del pinyó)', fZeta(parella.zeta1A), AJUDA.zeta1A],
-    ['ζ₂ a E (peu de la roda)', fZeta(parella.zeta2E), AJUDA.zeta2E],
-  ];
-  $('taula-parella').innerHTML = filesParella
-    .map(([n, v, ajuda]) => `<tr><td>${etiqueta(n, ajuda)}</td><td>${v}</td></tr>`)
-    .join('');
-
-  const [p, r] = parella.rodes;
-  const files = [
-    ['z', (w) => String(w.z), AJUDA.z],
-    ['x', (w) => f4(w.x), AJUDA.x],
-    ['x_min (soscavament)', (w) => f4(w.xMin), AJUDA.xMin],
-    ['d (mm)', (w) => f3(w.d), AJUDA.d],
-    ['d_b (mm)', (w) => f3(w.db), AJUDA.db],
-    ['d_w (mm)', (w) => f3(w.dw), AJUDA.dw],
-    ['d_a (mm)', (w) => f3(w.da), AJUDA.da],
-    ['d_f (mm)', (w) => f3(w.df), AJUDA.df],
-    ['d_Nf forma (mm)', (w) => f3(w.dNf), AJUDA.dNf],
-    ['d inici contacte (mm)', (w) => (Number.isFinite(w.dSAP) ? f3(w.dSAP) : '—'), AJUDA.dSAP],
-    ['s (mm)', (w) => f3(w.s), AJUDA.s],
-    ['s_b (mm)', (w) => f3(w.sb), AJUDA.sb],
-    ['s_w (mm)', (w) => f3(w.sw), AJUDA.sw],
-    ['s_a (mm)', (w) => f3(w.sa), AJUDA.sa],
-  ];
-  $('taula-rodes').innerHTML =
-    '<thead><tr><th></th><th class="pinyo">Pinyó</th><th class="roda">Roda</th></tr></thead><tbody>' +
-    files.map(([n, fn, ajuda]) => `<tr><td>${etiqueta(n, ajuda)}</td><td>${fn(p)}</td><td>${fn(r)}</td></tr>`).join('') +
-    '</tbody>';
+  $('taula-parella').innerHTML = htmlFiles(filesResultatsParella());
+  $('taula-rodes').innerHTML = `${CAP_RODES}<tbody>${htmlFiles(filesResultatsRodes())}</tbody>`;
 }
 
-/** Bloc «Dades fabricació»: el que cal per tallar i verificar la parella. */
 function pintarFabricacio() {
-  const { z1, z2, m, a, perfil, joc } = parella.entrada;
-  const [p, r] = parella.rodes;
-  const cotes = parella.rodes.map((w) => cotaFabricacio(w));
-  const fila = (n, ajuda, ...v) => (v.length === 1
-    ? `<tr><td>${etiqueta(n, ajuda)}</td><td>${v[0]}</td></tr>`
-    : `<tr><td>${etiqueta(n, ajuda)}</td><td>${v[0]}</td><td>${v[1]}</td></tr>`);
-  $('taula-fabricacio-parella').innerHTML =
-    fila('Perfil ISO 53', AJUDA.perfil, perfil) +
-    fila('Mòdul m (mm)', '', f3(m)) +
-    fila('Dist. centres a (mm)', '', f3(a)) +
-    fila('Joc j_n (mm)', AJUDA.joc, f3(joc));
-  $('taula-fabricacio').innerHTML =
-    '<thead><tr><th></th><th class="pinyo">Pinyó</th><th class="roda">Roda</th></tr></thead><tbody>' +
-    fila('z', AJUDA.z, String(z1), String(z2)) +
-    fila('x', AJUDA.x, f4(p.x), f4(r.x)) +
-    fila('k (dents de mesura)', AJUDA.kMesura, String(cotes[0].k), String(cotes[1].k)) +
-    fila('W_k cota sobre k dents (mm)', AJUDA.W, f3(cotes[0].W), f3(cotes[1].W)) +
-    fila('d tangència (mm)', AJUDA.dTangencia, f3(cotes[0].dTangencia), f3(cotes[1].dTangencia)) +
-    fila('d referència (mm)', AJUDA.d, f3(p.d), f3(r.d)) +
-    '</tbody>';
-  const fora = ['pinyó', 'roda'].filter((_, i) => !cotes[i].dinsFlanc);
-  $('nota-fabricacio').textContent = fora.length
-    ? `Atenció: a la ${fora.join(' i a la ')} cap k fa tocar els plans dins el flanc d'evolvent; la cota no és fiable.`
-    : '';
-  $('nota-fabricacio').hidden = !fora.length;
+  const f = filesFabricacio();
+  $('taula-fabricacio-parella').innerHTML = htmlFiles(f.parella);
+  $('taula-fabricacio').innerHTML = `${CAP_RODES}<tbody>${htmlFiles(f.rodes)}</tbody>`;
+  $('nota-fabricacio').textContent = f.nota;
+  $('nota-fabricacio').hidden = !f.nota;
 }
 
 // ---------------------------------------------------------------- ajuda de les taules
@@ -607,17 +633,13 @@ function pintar(t) {
 
   const [p, r] = parella.rodes;
   const a = parella.entrada.a;
-  const z1 = parella.entrada.z1;
-  const z2 = parella.entrada.z2;
   const y1 = a / 2;
   const y2 = -a / 2;
   const rw1 = p.dw / 2;
   const rw2 = r.dw / 2;
 
-  // rodes: el pinyó amb una dent cap a la roda; la roda amb un buit cap al pinyó
-  const angle1 = Math.PI + theta;
-  // amb joc, la roda gira enrere mig joc perquè els flancs actius es toquin
-  const angle2 = Math.PI / z2 - (theta * z1) / z2 + parella.jocTangencial / 2 / rw2;
+  // rodes: el pinyó amb una dent cap a la roda; la roda amb un buit cap al pinyó (i mig joc)
+  const [angle1, angle2] = anglesParella(parella, theta);
   pintarRoda(camins[0], 0, y1, angle1, colors.pinyo, colors.pinyoFarciment, px);
   pintarRoda(camins[1], 0, y2, angle2, colors.roda, colors.rodaFarciment, px);
 
@@ -806,6 +828,38 @@ for (const boto of document.querySelectorAll('#selector-generacio button')) {
     }
   });
 }
+
+// ---------------------------------------------------------------- PDF
+$('btn-pdf').addEventListener('click', async () => {
+  if (!parella) return;
+  const boto = $('btn-pdf');
+  boto.disabled = true;
+  mostrarEstat('Generant el PDF…');
+  try {
+    const { z1, z2, m } = parella.entrada;
+    await crearPdf({
+      parella,
+      theta,
+      capes,
+      // el paper és blanc: sempre els colors del tema clar (amb els canvis de l'usuari)
+      colors: { ...colorsTema(config, 'clar'), linia: '#1a9a5b', contacte: '#d11a6a' },
+      taules: {
+        entrades: filesEntrades(),
+        avisos: parella.avisos,
+        resultatsParella: filesResultatsParella(),
+        resultatsRodes: filesResultatsRodes(),
+        fabricacio: filesFabricacio(),
+      },
+      nomFitxer: `gearcalc-z${z1}-z${z2}-m${String(m).replace('.', ',')}.pdf`,
+      url: 'https://jordirosg.github.io/GearCalc/',
+    });
+    mostrarEstatParella();
+  } catch (err) {
+    mostrarEstat(`PDF: ${err.message || err}`, true);
+  } finally {
+    boto.disabled = false;
+  }
+});
 
 let midaAnterior = { w: llenc.clientWidth, h: llenc.clientHeight };
 window.addEventListener('resize', () => {

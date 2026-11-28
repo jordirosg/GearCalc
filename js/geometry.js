@@ -540,6 +540,17 @@ export function liniaAccio(parella) {
 }
 
 /**
+ * Angles de gir del pinyó i de la roda per a un gir θ del pinyó (sistema de liniaAccio).
+ * A θ = 0 la dent 0 del pinyó apunta cap a la roda i la roda hi té un buit; amb joc, la roda
+ * gira mig joc perquè es toquin els flancs actius (el pinyó és el motor i gira en sentit antihorari).
+ */
+export function anglesParella(parella, theta) {
+  const { z1, z2 } = parella.entrada;
+  const rw2 = parella.rodes[1].dw / 2;
+  return [Math.PI + theta, Math.PI / z2 - (theta * z1) / z2 + parella.jocTangencial / 2 / rw2];
+}
+
+/**
  * Punts de contacte actius per a un gir θ del pinyó (antihorari; a θ = 0 la dent 0 apunta cap a la roda).
  * La involuta de cada flanc motor talla la línia d'acció a g = r_b1 (β_b + α_w + θ + 2πk/z1),
  * on β_b és el semiangle de la dent a la base. Només són contactes els que cauen dins [g_A, g_E].

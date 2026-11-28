@@ -330,3 +330,5 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .taula-colors td:first-child { color: var(--text); }
 input[type="color"] { width: 40px; height: 30px; padding: 0 2px; border: 1px solid var(--vora); border-radius: 6px; background: var(--fons); cursor: pointer; }
 .taula-colors input[type="range"] { width: 64px; height: 24px; }
+.boto-pdf { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
+.boto-flotant:disabled { opacity: 0.5; cursor: progress; }

@@ -35,6 +35,7 @@ try {
 for (const k of ['z1', 'z2', 'm', 'a', 'perfil', 'joc']) dades[k] = config.valors[k];
 
 let parella = null; // últim càlcul vàlid
+let errorEntrades = false; // les entrades actuals no donen cap parella: el PDF no les representaria
 let camins = null; // Path2D del pinyó i de la roda
 let vista = { s: 1, ox: 0, oy: 0 };
 let vistaAutomatica = true; // la vista és l'encaix automàtic (l'usuari no ha fet zoom ni l'ha moguda)
@@ -107,6 +108,7 @@ function recalcular({ encaixar = false } = {}) {
   try {
     const nova = calcularParella({ z1: e.z1, z2: e.z2, m: e.m, a: e.a, perfil: e.perfil, relacio, joc: e.joc });
     parella = nova;
+    errorEntrades = false;
     dades = e;
     desar();
     camins = parella.rodes.map((rw) => crearCami(rw));
@@ -119,6 +121,7 @@ function recalcular({ encaixar = false } = {}) {
     mostrarEstatParella();
     if (encaixar) encaixarTot();
   } catch (err) {
+    errorEntrades = true;
     const msg = err.message || String(err);
     if (/z1/.test(msg)) entrades.z1.classList.add('invalid');
     if (/z2/.test(msg)) entrades.z2.classList.add('invalid');
@@ -129,6 +132,7 @@ function recalcular({ encaixar = false } = {}) {
     $('avisos').innerHTML = '';
     $('avisos').append(elementAvis({ nivell: 'error', text: msg }));
   }
+  $('btn-pdf').disabled = errorEntrades;
   dibuixar();
 }
 
@@ -166,7 +170,6 @@ function filesResultatsParella() {
     ['Joc j_t a d_w (mm)', [f3(parella.jocTangencial)], AJUDA.jocTangencial],
     ['k · m (mm)', [f4(parella.k * parella.entrada.m)], AJUDA.k],
     ['ε_α', [f3(parella.epsilonAlpha)], AJUDA.epsilonAlpha],
-    ['Joc de fons c (mm)', [f3(parella.jocFons[0])], AJUDA.jocFons],
     ['ζ₁ a A (peu del pinyó)', [fZeta(parella.zeta1A)], AJUDA.zeta1A],
     ['ζ₂ a E (peu de la roda)', [fZeta(parella.zeta2E)], AJUDA.zeta2E],
   ];
@@ -185,6 +188,8 @@ function filesResultatsRodes() {
     ['d_f (mm)', perRoda((w) => f3(w.df)), AJUDA.df],
     ['d_Nf forma (mm)', perRoda((w) => f3(w.dNf)), AJUDA.dNf],
     ['d inici contacte (mm)', perRoda((w) => (Number.isFinite(w.dSAP) ? f3(w.dSAP) : '—')), AJUDA.dSAP],
+    // jocFons[0]: cap del pinyó – fons de la roda; jocFons[1]: cap de la roda – fons del pinyó
+    ['Joc de fons al peu c (mm)', [f3(parella.jocFons[1]), f3(parella.jocFons[0])], AJUDA.jocFons],
     ['s (mm)', perRoda((w) => f3(w.s)), AJUDA.s],
     ['s_b (mm)', perRoda((w) => f3(w.sb)), AJUDA.sb],
     ['s_w (mm)', perRoda((w) => f3(w.sw)), AJUDA.sw],
@@ -269,7 +274,7 @@ const AJUDA = {
   jocTangencial: 'Joc entre flancs mesurat en arc sobre les circumferències primitives de funcionament. j_n = j_t · cos α_w.',
   k: "Escurçament de cap (k · m ≤ 0). Retalla el diàmetre de cap perquè el joc de fons continuï valent c_P quan a ≠ a₀.",
   epsilonAlpha: "Grau de recobriment: nombre mitjà de parells de dents en contacte. Ha de ser > 1; recomanable ≥ 1,1–1,2.",
-  jocFons: "Separació radial entre el cap d'una roda i el fons de l'altra. Ha de coincidir amb c_P de la cremallera (0,25 m; 0,40 m al perfil D).",
+  jocFons: "Separació radial entre el fons d'aquesta roda i el cap de la conjugada. Ha de coincidir amb c_P de la cremallera (0,25 m; 0,40 m al perfil D).",
   zeta1A: "Lliscament específic del pinyó a l'inici del contacte (A), al seu peu: el valor més desfavorable del pinyó. Convé que |ζ₁ a A| i |ζ₂ a E| siguin semblants; es reparteixen amb el lliscador s_b1 / s_b2.",
   zeta2E: "Lliscament específic de la roda al final del contacte (E), al seu peu: el valor més desfavorable de la roda. Si |ζ₁ a A| és més gran, dona més desplaçament al pinyó (x₁ més gran).",
   z: 'Nombre de dents.',
@@ -445,7 +450,7 @@ function aplicarValorsConfig() {
   for (const k of ['z1', 'z2', 'm', 'a', 'perfil']) entrades[k].value = String(config.valors[k]);
   if (entrades.joc) entrades.joc.value = String(config.valors.joc);
   aplicarTema();
-recalcular({ encaixar: true });
+  recalcular({ encaixar: true });
 }
 
 for (const r of document.querySelectorAll('input[name="cfg-tema"]')) {
@@ -831,7 +836,7 @@ for (const boto of document.querySelectorAll('#selector-generacio button')) {
 
 // ---------------------------------------------------------------- PDF
 $('btn-pdf').addEventListener('click', async () => {
-  if (!parella) return;
+  if (!parella || errorEntrades) return;
   const boto = $('btn-pdf');
   boto.disabled = true;
   mostrarEstat('Generant el PDF…');
@@ -857,7 +862,7 @@ $('btn-pdf').addEventListener('click', async () => {
   } catch (err) {
     mostrarEstat(`PDF: ${err.message || err}`, true);
   } finally {
-    boto.disabled = false;
+    boto.disabled = errorEntrades;
   }
 });
 

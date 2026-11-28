@@ -31,7 +31,7 @@ try {
     for (const k of ['relacioLog', 'velocitatLog']) if (Number.isFinite(desat[k])) dades[k] = desat[k];
   }
 } catch { /* emmagatzematge no disponible */ }
-for (const k of ['z1', 'z2', 'm', 'a', 'perfil']) dades[k] = config.valors[k];
+for (const k of ['z1', 'z2', 'm', 'a', 'perfil', 'joc']) dades[k] = config.valors[k];
 
 let parella = null; // últim càlcul vàlid
 let camins = null; // Path2D del pinyó i de la roda
@@ -53,11 +53,12 @@ const ctx = llenc.getContext('2d');
 const grafic = crearGraficLliscament($('grafic-lliscament'));
 
 // ---------------------------------------------------------------- entrades
-const entrades = { z1: $('z1'), z2: $('z2'), m: $('m'), a: $('a'), perfil: $('perfil'), relacio: $('relacio') };
+const entrades = { z1: $('z1'), z2: $('z2'), m: $('m'), a: $('a'), joc: $('joc'), perfil: $('perfil'), relacio: $('relacio') };
 entrades.z1.value = dades.z1;
 entrades.z2.value = dades.z2;
 entrades.m.value = dades.m;
 entrades.a.value = dades.a;
+entrades.joc.value = dades.joc;
 entrades.perfil.value = dades.perfil;
 
 /**
@@ -87,6 +88,7 @@ function llegirEntrades() {
     z2: num(entrades.z2),
     m: num(entrades.m),
     a: num(entrades.a),
+    joc: num(entrades.joc),
     perfil: entrades.perfil.value,
     relacioLog: Number(entrades.relacio.value),
     velocitatLog: Number($('velocitat').value),
@@ -99,10 +101,10 @@ function recalcular({ encaixar = false } = {}) {
   $('relacio-valor').textContent = f3(relacio);
   const a0 = (e.m * (e.z1 + e.z2)) / 2;
   $('a0').textContent = Number.isFinite(a0) ? f3(a0) : '–';
-  for (const k of ['z1', 'z2', 'm', 'a']) entrades[k].classList.remove('invalid');
+  for (const k of ['z1', 'z2', 'm', 'a', 'joc']) entrades[k].classList.remove('invalid');
 
   try {
-    const nova = calcularParella({ z1: e.z1, z2: e.z2, m: e.m, a: e.a, perfil: e.perfil, relacio });
+    const nova = calcularParella({ z1: e.z1, z2: e.z2, m: e.m, a: e.a, perfil: e.perfil, relacio, joc: e.joc });
     parella = nova;
     dades = e;
     desar();
@@ -120,6 +122,7 @@ function recalcular({ encaixar = false } = {}) {
     if (/z2/.test(msg)) entrades.z2.classList.add('invalid');
     if (/mòdul/i.test(msg)) entrades.m.classList.add('invalid');
     if (/centres/i.test(msg)) entrades.a.classList.add('invalid');
+    if (/joc/i.test(msg)) entrades.joc.classList.add('invalid');
     mostrarEstat(msg, true);
     $('avisos').innerHTML = '';
     $('avisos').append(elementAvis({ nivell: 'error', text: msg }));
@@ -160,7 +163,9 @@ function pintarResultats() {
   const filesParella = [
     ['a₀ (mm)', f3(parella.a0), AJUDA.a0],
     ['α_w (°)', f3(radAGraus(parella.alphaW)), AJUDA.alphaW],
-    ['x₁ + x₂', f4(parella.sumaX), AJUDA.sumaX],
+    ['x₁ + x₂ (joc nul)', f4(parella.sumaX), AJUDA.sumaX],
+    ['x₁ + x₂ (amb joc)', f4(parella.sumaXE), AJUDA.sumaXE],
+    ['Joc j_t a d_w (mm)', f3(parella.jocTangencial), AJUDA.jocTangencial],
     ['k · m (mm)', f4(parella.k * parella.entrada.m), AJUDA.k],
     ['ε_α', f3(parella.epsilonAlpha), AJUDA.epsilonAlpha],
     ['Joc de fons c (mm)', f3(parella.jocFons[0]), AJUDA.jocFons],
@@ -199,13 +204,15 @@ const AJUDA = {
   a0: 'Distància entre centres sense desplaçament: a₀ = m (z₁ + z₂) / 2.',
   alphaW: "Angle de pressió de funcionament. Surt de la distància entre centres: cos α_w = a₀ cos α / a. Amb a = a₀ val 20°.",
   sumaX: 'Suma de desplaçaments que dona joc nul a la distància entre centres a. Fixada per a; el lliscador només la reparteix entre pinyó i roda.',
+  sumaXE: "Suma dels desplaçaments de generació, amb el joc: x₁ + x₂ = suma de joc nul − j_n / (2 m sin α). L'eina s'apropa i aprima les dues dents.",
+  jocTangencial: 'Joc entre flancs mesurat en arc sobre les circumferències primitives de funcionament. j_n = j_t · cos α_w.',
   k: "Escurçament de cap (k · m ≤ 0). Retalla el diàmetre de cap perquè el joc de fons continuï valent c_P quan a ≠ a₀.",
   epsilonAlpha: "Grau de recobriment: nombre mitjà de parells de dents en contacte. Ha de ser > 1; recomanable ≥ 1,1–1,2.",
   jocFons: "Separació radial entre el cap d'una roda i el fons de l'altra. Ha de coincidir amb c_P de la cremallera (0,25 m; 0,40 m al perfil D).",
   zeta1A: "Lliscament específic del pinyó a l'inici del contacte (A), al seu peu: el valor més desfavorable del pinyó. Convé que |ζ₁ a A| i |ζ₂ a E| siguin semblants; es reparteixen amb el lliscador s_b1 / s_b2.",
   zeta2E: "Lliscament específic de la roda al final del contacte (E), al seu peu: el valor més desfavorable de la roda. Si |ζ₁ a A| és més gran, dona més desplaçament al pinyó (x₁ més gran).",
   z: 'Nombre de dents.',
-  x: "Coeficient de desplaçament del perfil: quant s'aparta la cremallera en tallar, en múltiples de m. Positiu = cap enfora: dent més gruixuda al peu i més punxeguda al cap.",
+  x: "Coeficient de desplaçament del perfil: quant s'aparta la cremallera en tallar, en múltiples de m (ja inclou l'aprimament pel joc). Positiu = cap enfora: dent més gruixuda al peu i més punxeguda al cap.",
   xMin: "Desplaçament mínim perquè el cap arrodonit de la cremallera no soscavi el peu de la dent. Si x < x_min, hi ha soscavament.",
   d: 'Diàmetre de referència, d = z · m. És la circumferència sobre la qual rodola la cremallera en tallar.',
   db: "Diàmetre base, d_b = d · cos 20°. L'evolvent neix en aquesta circumferència; per sota no hi pot haver evolvent.",
@@ -241,7 +248,7 @@ function programarCalcul(encaixar = false) {
   });
 }
 for (const k of ['z1', 'z2', 'm']) entrades[k].addEventListener('input', () => programarCalcul(true));
-for (const k of ['a', 'perfil', 'relacio']) entrades[k].addEventListener('input', () => programarCalcul());
+for (const k of ['a', 'joc', 'perfil', 'relacio']) entrades[k].addEventListener('input', () => programarCalcul());
 entrades.perfil.addEventListener('change', () => programarCalcul());
 
 $('btn-a0').addEventListener('click', () => {
@@ -259,7 +266,7 @@ $('btn-relacio-1').addEventListener('click', () => {
 $('btn-x-iguals').addEventListener('click', () => {
   if (!parella) return;
   const { z1, z2, alpha } = parella.entrada;
-  posarRelacioLog(Math.log2(relacioDesplacamentsIguals(z1, z2, parella.sumaX, alpha)));
+  posarRelacioLog(Math.log2(relacioDesplacamentsIguals(z1, z2, parella.sumaXE, alpha)));
   recalcular();
 });
 
@@ -568,7 +575,8 @@ function pintar(t) {
 
   // rodes: el pinyó amb una dent cap a la roda; la roda amb un buit cap al pinyó
   const angle1 = Math.PI + theta;
-  const angle2 = Math.PI / z2 - (theta * z1) / z2;
+  // amb joc, la roda gira enrere mig joc perquè els flancs actius es toquin
+  const angle2 = Math.PI / z2 - (theta * z1) / z2 + parella.jocTangencial / 2 / rw2;
   pintarRoda(camins[0], 0, y1, angle1, colors.pinyo, colors.pinyoFarciment, px);
   pintarRoda(camins[1], 0, y2, angle2, colors.roda, colors.rodaFarciment, px);
 

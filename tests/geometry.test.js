@@ -72,6 +72,28 @@ test('joc nul: s_w1 + s_w2 = pas de funcionament', () => {
   }
 });
 
+test('joc entre flancs: redueix x₁ + x₂ i dona j_n a la línia d\'acció', () => {
+  for (const [a, joc, relacio] of [[58, 0.15, 1], [57, 0.1, 1.3], [60.2, 0.25, 0.8]]) {
+    const p0 = calcularParella({ z1: 17, z2: 40, m: 2, a, relacio });
+    const p = calcularParella({ z1: 17, z2: 40, m: 2, a, relacio, joc });
+    const [r1, r2] = p.rodes;
+    aprop(p.sumaX, p0.sumaX, 1e-12, 'la suma de joc nul no canvia');
+    aprop(r1.x + r2.x, p.sumaX - joc / (2 * 2 * Math.sin(ALPHA_P)), 1e-12, 'x1 + x2');
+    assert.ok(r1.x < p0.rodes[0].x && r2.x < p0.rodes[1].x, 'els dos desplaçaments disminueixen');
+    // joc circumferencial a d_w i joc normal j_n = j_wt cos α_w
+    aprop(p.jocTangencial, (Math.PI * r1.dw) / 17 - r1.sw - r2.sw, 1e-12);
+    aprop(p.jocTangencial * Math.cos(p.alphaW), joc, 1e-10, 'j_n');
+    // la relació de gruixos a la base es manté
+    aprop(r1.sb / r2.sb, relacio, 1e-10, 's_b1 / s_b2');
+    // el diàmetre de cap no canvia; el joc de fons creix
+    aprop(r1.da, p0.rodes[0].da, 1e-9, 'd_a1');
+    aprop(r2.da, p0.rodes[1].da, 1e-9, 'd_a2');
+    aprop(r2.df, p0.rodes[1].df - 4 * (p0.rodes[1].x - r2.x), 1e-9, 'd_f2');
+    assert.ok(p.jocFons[0] >= p0.jocFons[0] - 1e-12 && p.jocFons[1] >= p0.jocFons[1] - 1e-12);
+  }
+  assert.throws(() => calcularParella({ z1: 17, z2: 40, m: 2, a: 58, joc: -0.1 }), /joc/);
+});
+
 test('joc de fons = c_P als dos costats per a cada perfil', () => {
   for (const perfil of ['A', 'B', 'C', 'D']) {
     const p = calcularParella({ z1: 17, z2: 40, m: 2, a: 58.4, perfil, relacio: 0.8 });

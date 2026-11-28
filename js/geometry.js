@@ -354,7 +354,7 @@ export function contornRoda(flanc, z, { nCap = 6, nFons = 6 } = {}) {
   return sortida;
 }
 
-function validar({ z1, z2, m, a, perfil, relacio }) {
+function validar({ z1, z2, m, a, perfil, relacio, joc }) {
   const enters = [
     ['z1', z1],
     ['z2', z2],
@@ -366,13 +366,18 @@ function validar({ z1, z2, m, a, perfil, relacio }) {
   if (!(a > 0)) throw new Error('La distància entre centres ha de ser positiva.');
   if (!PERFILS[perfil]) throw new Error(`Perfil desconegut: ${perfil}`);
   if (!(relacio > 0)) throw new Error('La relació de gruixos ha de ser positiva.');
+  if (!(joc >= 0)) throw new Error('El joc ha de ser ≥ 0.');
 }
 
-function calcularRoda(z, x, m, alpha, alphaW, k, perfil) {
+/**
+ * Dades d'una roda. x és el desplaçament de generació (el de l'eina en tallar, ja amb el joc);
+ * xNominal, el de joc nul, fixa el diàmetre de cap (la peça en brut no s'aprima pel joc).
+ */
+function calcularRoda(z, x, m, alpha, alphaW, k, perfil, xNominal = x) {
   const P = PERFILS[perfil];
   const d = z * m;
   const db = d * Math.cos(alpha);
-  const da = d + 2 * m * (P.haP + x + k);
+  const da = d + 2 * m * (P.haP + xNominal + k);
   const df = d - 2 * m * (P.hfP - x);
   const s = gruixReferencia(m, x, alpha);
   const sb = db * (s / d + inv(alpha));
@@ -382,18 +387,25 @@ function calcularRoda(z, x, m, alpha, alphaW, k, perfil) {
   const sa = da * (s / d + inv(alpha) - inv(alphaA));
   const xMin = desplacamentMinim(z, perfil, alpha);
   return {
-    z, m, x, alpha, perfil, d, db, da, df, dw, s, sb, sw, sa, alphaA, xMin,
+    z, m, x, xNominal, alpha, perfil, d, db, da, df, dw, s, sb, sw, sa, alphaA, xMin,
     soscavat: x < xMin - 1e-12,
   };
 }
 
 /**
- * Càlcul de la parella pinyó/roda.
- * @param {{z1:number,z2:number,m:number,a:number,perfil?:string,relacio?:number,alpha?:number}} p
- *   relacio = s_b1 / s_b2 (gruix a la base pinyó / roda)
+ * Reducció de la suma de desplaçaments que dona el joc normal entre flancs j_n:
+ * cada Δx aprima la dent 2 m sin α Δx a la circumferència base, i j_n = −Σ Δs_b.
  */
-export function calcularParella({ z1, z2, m, a, perfil = 'A', relacio = 1, alpha = ALPHA_P }) {
-  validar({ z1, z2, m, a, perfil, relacio });
+export const reduccioJoc = (joc, m, alpha = ALPHA_P) => joc / (2 * m * Math.sin(alpha));
+
+/**
+ * Càlcul de la parella pinyó/roda.
+ * @param {{z1:number,z2:number,m:number,a:number,perfil?:string,relacio?:number,joc?:number,alpha?:number}} p
+ *   relacio = s_b1 / s_b2 (gruix a la base pinyó / roda)
+ *   joc = joc normal entre flancs j_n (mm); s'obté apropant l'eina (x₁ i x₂ més petits)
+ */
+export function calcularParella({ z1, z2, m, a, perfil = 'A', relacio = 1, joc = 0, alpha = ALPHA_P }) {
+  validar({ z1, z2, m, a, perfil, relacio, joc });
   const a0 = (m * (z1 + z2)) / 2;
   const cosAw = (a0 * Math.cos(alpha)) / a;
   if (cosAw > 1) {
@@ -402,13 +414,17 @@ export function calcularParella({ z1, z2, m, a, perfil = 'A', relacio = 1, alpha
     );
   }
   const alphaW = Math.acos(cosAw);
-  const sumaX = sumaDesplacaments(z1, z2, alphaW, alpha);
-  const [x1, x2] = repartirDesplacaments(z1, z2, sumaX, relacio, alpha);
+  const sumaX = sumaDesplacaments(z1, z2, alphaW, alpha); // joc nul
+  const dx = reduccioJoc(joc, m, alpha);
+  const sumaXE = sumaX - dx; // amb el joc
+  const [x1, x2] = repartirDesplacaments(z1, z2, sumaXE, relacio, alpha);
   const k = (a - a0) / m - sumaX; // modificació de l'altura de cap (≤ 0)
 
+  // el cap es calcula amb el desplaçament nominal (joc nul, mateix repartiment)
+  const [x1N, x2N] = repartirDesplacaments(z1, z2, sumaX, relacio, alpha);
   const rodes = [
-    calcularRoda(z1, x1, m, alpha, alphaW, k, perfil),
-    calcularRoda(z2, x2, m, alpha, alphaW, k, perfil),
+    calcularRoda(z1, x1, m, alpha, alphaW, k, perfil, x1N),
+    calcularRoda(z2, x2, m, alpha, alphaW, k, perfil, x2N),
   ];
   const avisos = [];
   for (const [i, rw] of rodes.entries()) {
@@ -448,10 +464,13 @@ export function calcularParella({ z1, z2, m, a, perfil = 'A', relacio = 1, alpha
   else if (epsilonAlpha < 1.1) avisos.push({ nivell: 'avis', text: `Grau de recobriment baix (ε_α = ${dec3(epsilonAlpha)}).` });
 
   return {
-    entrada: { z1, z2, m, a, perfil, relacio, alpha },
+    entrada: { z1, z2, m, a, perfil, relacio, joc, alpha },
     a0,
     alphaW,
     sumaX,
+    sumaXE,
+    // joc circumferencial sobre les circumferències primitives de funcionament
+    jocTangencial: (Math.PI * p1.dw) / z1 - p1.sw - p2.sw,
     k,
     rodes,
     gA,

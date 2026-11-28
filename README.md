@@ -53,6 +53,16 @@ demanar-lo):
    2:1, 1:2…) amb les capes visibles, i el bloc **Dades fabricació**.
 2. **Dades** (valors d'entrada), avisos i **Resultats**.
 
+## Aplicació instal·lable (PWA)
+
+Es pot instal·lar al mòbil o a l'ordinador («Afegeix a la pantalla d'inici» / «Instal·la») i funciona
+sense connexió. El service worker (`sw.js`) va primer a la xarxa per als fitxers propis, de manera
+que les versions noves arriben soles quan hi ha connexió; Chart.js es desa a la memòria cau.
+Si s'afegeix un fitxer nou a l'aplicació, cal afegir-lo a la llista `FITXERS` de `sw.js` i pujar `VERSIO`.
+
+Les icones (`icones/`) es generen amb perfils reals tallats per la cremallera: `node eines/icona.mjs any`
+i `node eines/icona.mjs maskable`, i després `rsvg-convert` per als PNG.
+
 ## Configuració
 
 Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'aplica en cada arrencada:
@@ -97,6 +107,10 @@ js/charts.js          gràfic de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors
 js/pdf.js             exportació a PDF
 js/vendor/            jsPDF 4.2.1 (MIT) i subconjunt de la font DejaVu Sans
+manifest.webmanifest  manifest de la PWA
+sw.js                 service worker (funcionament sense connexió)
+icones/               icones de l'aplicació
+eines/icona.mjs       generador de les icones
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 tests/                tests amb node --test
 ```

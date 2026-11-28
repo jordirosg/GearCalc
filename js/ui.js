@@ -874,3 +874,10 @@ window.addEventListener('resize', () => {
 
 aplicarTema();
 recalcular({ encaixar: true });
+
+// ---------------------------------------------------------------- PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => { /* sense funcionament fora de línia */ });
+  });
+}

@@ -11,7 +11,17 @@ import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixa
 
 const $ = (id) => document.getElementById(id);
 const CLAU = 'gearcalc.v2';
-const PER_DEFECTE = { z1: 17, z2: 40, m: 2, a: 58, perfil: 'A', relacioLog: 0, velocitatLog: -2 };
+// z1, z2, m, a, perfil i joc surten de la configuració (CONFIG_PER_DEFECTE a configuracio.js)
+const PER_DEFECTE = { relacioLog: 0, velocitatLog: -2 };
+
+// adreça que surt al peu del PDF: la pública si l'aplicació s'executa en local
+const URL_PUBLICA = 'https://jordirosg.github.io/GearCalc/';
+function urlAplicacio() {
+  const { protocol, hostname } = location;
+  const local = protocol !== 'https:' || hostname === 'localhost' || hostname === '127.0.0.1'
+    || hostname.endsWith('.local') || /^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(hostname);
+  return local ? URL_PUBLICA : new URL('./', location.href).href;
+}
 
 const fmt = (dec) => new Intl.NumberFormat('ca-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const f3 = fmt(3).format;
@@ -25,14 +35,13 @@ try {
 } catch { /* emmagatzematge no disponible */ }
 
 // en arrencar: valors per defecte de la configuració; de l'última sessió només el repartiment i la velocitat
-let dades = { ...PER_DEFECTE };
+let dades = { ...PER_DEFECTE, ...config.valors };
 try {
   const desat = JSON.parse(localStorage.getItem(CLAU) || 'null');
   if (desat && typeof desat === 'object') {
     for (const k of ['relacioLog', 'velocitatLog']) if (Number.isFinite(desat[k])) dades[k] = desat[k];
   }
 } catch { /* emmagatzematge no disponible */ }
-for (const k of ['z1', 'z2', 'm', 'a', 'perfil', 'joc']) dades[k] = config.valors[k];
 
 let parella = null; // últim càlcul vàlid
 let errorEntrades = false; // les entrades actuals no donen cap parella: el PDF no les representaria
@@ -856,7 +865,7 @@ $('btn-pdf').addEventListener('click', async () => {
         fabricacio: filesFabricacio(),
       },
       nomFitxer: `gearcalc-z${z1}-z${z2}-m${String(m).replace('.', ',')}.pdf`,
-      url: 'https://jordirosg.github.io/GearCalc/',
+      url: urlAplicacio(),
     });
     mostrarEstatParella();
   } catch (err) {

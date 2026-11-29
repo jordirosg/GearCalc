@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularParella } from '../js/geometry.js';
+import { calcularParella, parametresParella } from '../js/geometry.js';
 import { factorVida, tensionsAdmissibles, flexioParella, equilibriFlexio, corbesFlexio } from '../js/flexio.js';
 
 const aprop = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} ≠ ${b} (tol ${tol})`);
@@ -61,6 +61,15 @@ test('l\'equilibri no depèn del repartiment de partida', () => {
   const x1 = [0.7, 1, 1.5].map((relacio) => equilibriFlexio(calcularParella({ ...entrada, relacio }), ACER).x1);
   aprop(x1[0], x1[1], 1e-12);
   aprop(x1[2], x1[1], 1e-12);
+});
+
+test('l\'equilibri es pot calcular sense tallar les dents', () => {
+  const entrada = { z1: 8, z2: 60, m: 2, a: 69, joc: 0.15 };
+  const e = equilibriFlexio(parametresParella(entrada), ACER);
+  aprop(e.relacioSF, 1, 1e-9);
+  const p = calcularParella({ ...entrada, relacio: e.relacio });
+  aprop(p.rodes[0].x, e.x1, 1e-9);
+  assert.equal(equilibriFlexio(p, ACER).x1, e.x1); // mateix resultat amb la parella calculada
 });
 
 test('més desplaçament reforça el pinyó, i un pinyó més resistent en necessita menys', () => {

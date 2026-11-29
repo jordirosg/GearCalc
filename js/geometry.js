@@ -388,13 +388,11 @@ function calcularRoda(z, x, m, alpha, alphaW, k, perfil, xNominal = x) {
 export const reduccioJoc = (joc, m, alpha = ALPHA_P) => joc / (2 * m * Math.sin(alpha));
 
 /**
- * Càlcul de la parella pinyó/roda.
- * @param {{z1:number,z2:number,m:number,a:number,perfil?:string,relacio?:number,joc?:number,alpha?:number,saMin?:number}} p
- *   relacio = s_b1 / s_b2 (gruix a la base pinyó / roda)
- *   joc = joc normal entre flancs j_n (mm); s'obté apropant l'eina (x₁ i x₂ més petits)
- *   saMin = gruix mínim al cap, en múltiples de m: per sota hi ha avís
+ * Paràmetres de la parella que no depenen del repartiment de desplaçaments (sense tallar les
+ * dents). Mateixes entrades que calcularParella. Llança un error si no són vàlides.
+ * k és la modificació de l'altura de cap (≤ 0), sumaX la suma de joc nul i sumaXE la suma amb el joc.
  */
-export function calcularParella({
+export function parametresParella({
   z1, z2, m, a, perfil = 'A', relacio = 1, joc = 0, alpha = ALPHA_P, saMin = 0.3,
 }) {
   validar({ z1, z2, m, a, perfil, relacio, joc, saMin });
@@ -406,11 +404,29 @@ export function calcularParella({
     );
   }
   const alphaW = Math.acos(cosAw);
-  const sumaX = sumaDesplacaments(z1, z2, alphaW, alpha); // joc nul
-  const dx = reduccioJoc(joc, m, alpha);
-  const sumaXE = sumaX - dx; // amb el joc
+  const sumaX = sumaDesplacaments(z1, z2, alphaW, alpha);
+  return {
+    entrada: { z1, z2, m, a, perfil, relacio, joc, alpha },
+    a0,
+    alphaW,
+    sumaX,
+    sumaXE: sumaX - reduccioJoc(joc, m, alpha),
+    k: (a - a0) / m - sumaX,
+  };
+}
+
+/**
+ * Càlcul de la parella pinyó/roda.
+ * @param {{z1:number,z2:number,m:number,a:number,perfil?:string,relacio?:number,joc?:number,alpha?:number,saMin?:number}} p
+ *   relacio = s_b1 / s_b2 (gruix a la base pinyó / roda)
+ *   joc = joc normal entre flancs j_n (mm); s'obté apropant l'eina (x₁ i x₂ més petits)
+ *   saMin = gruix mínim al cap, en múltiples de m: per sota hi ha avís
+ */
+export function calcularParella({ saMin = 0.3, ...entrades }) {
+  const parametres = parametresParella({ saMin, ...entrades });
+  const { entrada, alphaW, sumaX, sumaXE, k } = parametres;
+  const { z1, z2, m, a, perfil, relacio, alpha } = entrada;
   const [x1, x2] = repartirDesplacaments(z1, z2, sumaXE, relacio, alpha);
-  const k = (a - a0) / m - sumaX; // modificació de l'altura de cap (≤ 0)
 
   // el cap es calcula amb el desplaçament nominal (joc nul, mateix repartiment)
   const [x1N, x2N] = repartirDesplacaments(z1, z2, sumaX, relacio, alpha);
@@ -458,14 +474,9 @@ export function calcularParella({
   else if (epsilonAlpha < 1.1) avisos.push({ nivell: 'avis', text: `Grau de recobriment baix (ε_α = ${dec3(epsilonAlpha)}).` });
 
   return {
-    entrada: { z1, z2, m, a, perfil, relacio, joc, alpha },
-    a0,
-    alphaW,
-    sumaX,
-    sumaXE,
+    ...parametres,
     // joc circumferencial sobre les circumferències primitives de funcionament
     jocTangencial: (Math.PI * p1.dw) / z1 - p1.sw - p2.sw,
-    k,
     rodes,
     gA,
     gE,

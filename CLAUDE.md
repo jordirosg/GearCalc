@@ -3,7 +3,7 @@ Aplicación web HTML + JavaScript puro (sin frameworks, sin build).
 Cálculo de engranajes cilíndricos de evolvente según ISO 21771 / ISO 53-1998.
 El perfil de los dientes debe ser el resultante de una generacion por cremallera ISO 53-1998. Debe poder contemplar los posibles perfiles A,B,C,D de la norma
 Cálculo de engranajes por pareja piñón/rueda, dando: numero de dientes, modulo, distancia entre centros. Estos valores deben poder entrarse como variables
-Inicialmente se propone igualdad de espesor base entre piñon y rueda, pero este valor (ebp/ebr =1) debe poder cambiar con un control deplazable.
+Inicialmente, y al cambiar z1, z2, m o la distancia entre centros, se propone el reparto de igual resistencia a flexión (Equi.Res., ISO 6336-3); si no existe al abrir, igualdad de espesor base (ebp/ebr = 1). La relación ebp/ebr debe poder cambiar con un control deplazable.
 El canvas debe ocupar toda la pantalla y la entrada de valores debe hacerse con una pantalla tipo drawer que se muestra y oculta.
 La disposicion en pantalla debe ser vertical (para su visualizacion en smartphones) con el piñon arriba y la rueda abajo
 

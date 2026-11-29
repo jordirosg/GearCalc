@@ -15,12 +15,15 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
   - La distància entre centres fixa l'angle de pressió de funcionament α_w i la suma de
     desplaçaments x₁ + x₂.
   - La suma es reparteix amb un lliscador segons la relació de gruixos a la base s_b1 / s_b2
-    (inicialment 1). Botons per igualar gruixos a la base (s_b1 = s_b2), desplaçaments (x₁ = x₂) o
-    la resistència a flexió (**Equi.Res.**). El lliscador és d'arrossegament relatiu: no salta on es
+    (inicialment, la d'igual resistència a flexió). Botons per igualar la resistència a flexió (**Equi.Res.**), els gruixos a la
+    base (s_b1 = s_b2) o els desplaçaments (x₁ = x₂). El lliscador és d'arrossegament relatiu: no salta on es
     toca i avança la meitat del que es mou el dit (`SENSIBILITAT_RELACIO` a `js/ui.js`).
   - **Equi.Res.** dona els x₁ i x₂ que igualen els coeficients de seguretat a flexió (S_F1 = S_F2):
     Y_F i Y_S segons la ISO 6336-3 (mètode B), i σ_Flim i factor de vida Y_N de cada roda segons
     *Material i fatiga* de la configuració. Es calcula amb les dents tal com queden tallades (amb el joc).
+    És el repartiment per defecte: s'aplica sol en obrir l'aplicació (si no hi ha equilibri,
+    s_b1 / s_b2 = 1) i en canviar z₁, z₂, m o a (també amb *usa a₀* i
+    *Aplica a Dades*). En canviar el joc, el perfil o el material es manté s_b1 / s_b2.
   - Escurçament de cap (k·m) perquè el joc de fons sigui sempre c_P.
   - **Joc entre flancs j_n** (camp *Joc* de Dades): l'eina s'apropa en tallar i la suma de
     desplaçaments baixa en j_n / (2 m sin α), repartida mantenint s_b1 / s_b2. El diàmetre de

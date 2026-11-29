@@ -1,6 +1,6 @@
 // Interfície: calaix d'entrada, llenç a pantalla completa (pinyó a dalt, roda a baix).
 import {
-  calcularParella, cotaFabricacio, contornRoda, anglesParella, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
+  calcularParella, parametresParella, cotaFabricacio, contornRoda, anglesParella, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
 } from './geometry.js';
 import {
   crearGraficLliscament, actualitzarGraficLliscament, crearGraficFlexio, actualitzarGraficFlexio, actualitzarColorsGrafic,
@@ -15,6 +15,7 @@ import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixa
 const $ = (id) => document.getElementById(id);
 const CLAU = 'gearcalc.v2';
 // z1, z2, m, a, perfil i joc surten de la configuració (CONFIG_PER_DEFECTE a configuracio.js)
+// relacioLog: repartiment de partida (s_b1 = s_b2) si en obrir no hi ha equilibri de flexió
 const PER_DEFECTE = { relacioLog: 0, velocitatLog: -2 };
 
 // adreça que surt al peu del PDF: la pública si l'aplicació s'executa en local
@@ -37,12 +38,12 @@ try {
   config = normalitzarConfig(JSON.parse(localStorage.getItem(CLAU_CONFIG) || 'null'));
 } catch { /* emmagatzematge no disponible */ }
 
-// en arrencar: valors per defecte de la configuració; de l'última sessió només el repartiment i la velocitat
+// en arrencar: valors per defecte de la configuració i repartiment Equi.Res.; de l'última sessió, només la velocitat
 let dades = { ...PER_DEFECTE, ...config.valors };
 try {
   const desat = JSON.parse(localStorage.getItem(CLAU) || 'null');
   if (desat && typeof desat === 'object') {
-    for (const k of ['relacioLog', 'velocitatLog']) if (Number.isFinite(desat[k])) dades[k] = desat[k];
+    if (Number.isFinite(desat.velocitatLog)) dades.velocitatLog = desat.velocitatLog;
   }
 } catch { /* emmagatzematge no disponible */ }
 
@@ -110,9 +111,14 @@ function llegirEntrades() {
   };
 }
 
-function recalcular({ encaixar = false } = {}) {
+/** Recalcula-ho tot. equilibrar: abans, reparteix els desplaçaments amb Equi.Res. */
+function recalcular({ encaixar = false, equilibrar = false } = {}) {
   const e = llegirEntrades();
   mostrarNotaRelacio('');
+  if (equilibrar) {
+    repartirEquilibri(e);
+    e.relacioLog = Number(entrades.relacio.value);
+  }
   const relacio = 2 ** e.relacioLog;
   $('relacio-valor').textContent = f3(relacio);
   const a0 = (e.m * (e.z1 + e.z2)) / 2;
@@ -137,6 +143,7 @@ function recalcular({ encaixar = false } = {}) {
     if (encaixar) encaixarTot();
   } catch (err) {
     errorEntrades = true;
+    mostrarNotaRelacio(''); // l'error ja explica per què no hi ha equilibri
     const msg = err.message || String(err);
     if (/z1/.test(msg)) entrades.z1.classList.add('invalid');
     if (/z2/.test(msg)) entrades.z2.classList.add('invalid');
@@ -149,6 +156,22 @@ function recalcular({ encaixar = false } = {}) {
   }
   $('btn-pdf').disabled = errorEntrades;
   dibuixar();
+}
+
+/**
+ * Posa el lliscador al repartiment d'igual resistència a flexió. Si no n'hi ha cap, el deixa
+ * on és i ho avisa. Si les entrades no són vàlides no fa res: l'error el mostra recalcular.
+ */
+function repartirEquilibri({ z1, z2, m, a, perfil, joc }) {
+  let parametres;
+  try {
+    parametres = parametresParella({ z1, z2, m, a, perfil, joc });
+  } catch {
+    return;
+  }
+  const equilibri = equilibriFlexio(parametres, materialFlexio());
+  if (equilibri) posarRelacioLog(Math.log2(equilibri.relacio));
+  else mostrarNotaRelacio("No hi ha cap repartiment d'igual resistència a flexió: es manté l'actual. Revisa la geometria i el material (Configuració).");
 }
 
 function mostrarEstatParella() {
@@ -341,9 +364,12 @@ $('titol-flexio').innerHTML = etiqueta('Equilibri de flexió', AJUDA.flexio);
 
 // agrupa entrades ràpides (lliscador) en un càlcul per fotograma: tallar és costós
 let calculPendent = null;
-function programarCalcul(encaixar = false) {
+function programarCalcul({ encaixar = false, equilibrar = false } = {}) {
   const previ = calculPendent;
-  calculPendent = { encaixar: encaixar || (previ && previ.encaixar) };
+  calculPendent = {
+    encaixar: encaixar || Boolean(previ && previ.encaixar),
+    equilibrar: equilibrar || Boolean(previ && previ.equilibrar),
+  };
   if (previ) return;
   requestAnimationFrame(() => {
     const op = calculPendent;
@@ -351,8 +377,12 @@ function programarCalcul(encaixar = false) {
     recalcular(op);
   });
 }
-for (const k of ['z1', 'z2', 'm']) entrades[k].addEventListener('input', () => programarCalcul(true));
-for (const k of ['a', 'joc', 'perfil', 'relacio']) entrades[k].addEventListener('input', () => programarCalcul());
+// en canviar z₁, z₂, m o a, el repartiment per defecte és el d'igual resistència (Equi.Res.)
+for (const k of ['z1', 'z2', 'm']) {
+  entrades[k].addEventListener('input', () => programarCalcul({ encaixar: true, equilibrar: true }));
+}
+entrades.a.addEventListener('input', () => programarCalcul({ equilibrar: true }));
+for (const k of ['joc', 'perfil', 'relacio']) entrades[k].addEventListener('input', () => programarCalcul());
 entrades.perfil.addEventListener('change', () => programarCalcul());
 
 $('btn-a0').addEventListener('click', () => {
@@ -360,7 +390,7 @@ $('btn-a0').addEventListener('click', () => {
   const a0 = (e.m * (e.z1 + e.z2)) / 2;
   if (Number.isFinite(a0)) {
     entrades.a.value = String(+a0.toFixed(6));
-    recalcular();
+    recalcular({ equilibrar: true });
   }
 });
 $('btn-relacio-1').addEventListener('click', () => {
@@ -374,17 +404,7 @@ $('btn-x-iguals').addEventListener('click', () => {
   recalcular();
 });
 
-$('btn-equi-res').addEventListener('click', () => {
-  if (calculPendent) recalcular(); // la parella ha de correspondre a les entrades actuals
-  if (!parella || errorEntrades) return;
-  const equilibri = equilibriFlexio(parella, materialFlexio());
-  if (!equilibri) {
-    mostrarNotaRelacio("No hi ha cap repartiment d'igual resistència a flexió. Revisa la geometria i el material (Configuració).");
-    return;
-  }
-  posarRelacioLog(Math.log2(equilibri.relacio));
-  recalcular();
-});
+$('btn-equi-res').addEventListener('click', () => recalcular({ equilibrar: true }));
 
 /** Missatge sota els botons de repartiment (buit: s'amaga). */
 function mostrarNotaRelacio(text) {
@@ -557,7 +577,7 @@ function aplicarValorsConfig() {
   for (const k of ['z1', 'z2', 'm', 'a', 'perfil']) entrades[k].value = String(config.valors[k]);
   if (entrades.joc) entrades.joc.value = String(config.valors.joc);
   aplicarTema();
-  recalcular({ encaixar: true });
+  recalcular({ encaixar: true, equilibrar: true });
 }
 
 for (const r of document.querySelectorAll('input[name="cfg-tema"]')) {
@@ -986,7 +1006,7 @@ window.addEventListener('resize', () => {
 });
 
 aplicarTema();
-recalcular({ encaixar: true });
+recalcular({ encaixar: true, equilibrar: true });
 
 // ---------------------------------------------------------------- PWA
 if ('serviceWorker' in navigator) {

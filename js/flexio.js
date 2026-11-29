@@ -71,7 +71,7 @@ export function factorsFlexio({ z, m, x, da, perfil, alpha }, epsilonAlpha) {
  * Flexió de la parella amb un altre repartiment: x1 és el desplaçament de generació del pinyó
  * (amb el joc) i el de la roda és x₂ = Σx − x₁. Com a calcularParella, els diàmetres de cap
  * surten dels desplaçaments de joc nul amb la mateixa relació s_b1 / s_b2.
- * parella: resultat de calcularParella; sigmaFP: [σ_FP1, σ_FP2].
+ * parella: resultat de parametresParella o de calcularParella; sigmaFP: [σ_FP1, σ_FP2].
  * Retorna { x1, x2, relacio, epsilonAlpha, factors: [pinyó, roda], sa, carrega, relacioSF }:
  *   sa = gruixos al cap, en múltiples de m
  *   carrega = [Y_F1 Y_S1 σ_FP2 / σ_FP1, Y_F2 Y_S2], comparables entre si: σ_F / σ_FP de cada
@@ -114,7 +114,8 @@ export function flexioParella(parella, x1, sigmaFP) {
 
 /**
  * Repartiment d'igual resistència a flexió (S_F1 = S_F2): escombra x₁ al voltant de Σx / 2
- * i afina el canvi de signe per bisecció.
+ * i afina el canvi de signe per bisecció. N'hi ha prou amb el resultat de parametresParella:
+ * no depèn del repartiment actual ni cal haver tallat les dents.
  * Retorna el resultat de flexioParella a l'equilibri, o null si no n'hi ha.
  */
 export function equilibriFlexio(parella, material) {

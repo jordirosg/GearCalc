@@ -377,13 +377,13 @@ function programarCalcul({ encaixar = false, equilibrar = false } = {}) {
     recalcular(op);
   });
 }
-// en canviar z₁, z₂, m, a o el perfil, el repartiment per defecte és el d'igual resistència (Equi.Res.)
+// en canviar qualsevol dada (o el material, a Configuració), el repartiment per defecte és el d'igual resistència (Equi.Res.)
 for (const k of ['z1', 'z2', 'm']) {
   entrades[k].addEventListener('input', () => programarCalcul({ encaixar: true, equilibrar: true }));
 }
-for (const k of ['a', 'perfil']) entrades[k].addEventListener('input', () => programarCalcul({ equilibrar: true }));
+for (const k of ['a', 'joc', 'perfil']) entrades[k].addEventListener('input', () => programarCalcul({ equilibrar: true }));
 entrades.perfil.addEventListener('change', () => programarCalcul({ equilibrar: true }));
-for (const k of ['joc', 'relacio']) entrades[k].addEventListener('input', () => programarCalcul());
+entrades.relacio.addEventListener('input', () => programarCalcul());
 
 $('btn-a0').addEventListener('click', () => {
   const e = llegirEntrades();
@@ -558,7 +558,7 @@ for (const [k, el] of Object.entries(cfgFlexio)) {
     if (!valid) return;
     config.flexio[k] = v;
     desarConfig();
-    programarCalcul(); // canvien el gràfic de flexió i els avisos (s_a mínim)
+    programarCalcul({ equilibrar: k !== 'saMin' }); // s_a mínim només canvia els avisos i la zona del gràfic
   });
 }
 $('btn-cfg-actuals').addEventListener('click', () => {
@@ -609,7 +609,7 @@ $('btn-cfg-tot').addEventListener('click', () => {
   desarConfig();
   aplicarTema();
   omplirConfig();
-  programarCalcul(); // material i fatiga: gràfic de flexió i avisos
+  programarCalcul({ equilibrar: true }); // el material pot haver canviat
 });
 
 // ---------------------------------------------------------------- dibuix

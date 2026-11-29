@@ -39,8 +39,13 @@ export const VARIABLE_CSS = Object.freeze({
 export const TEMES = Object.freeze(['sistema', 'clar', 'fosc']);
 export const PERFILS_VALIDS = Object.freeze(['A', 'B', 'C', 'D']);
 
+/** Corbes del factor de vida Y_N (vegeu factorVida a flexio.js). */
+export const CORBES_YN = Object.freeze(['limitat', 'durabilitat', 'cap']);
+
 export const CONFIG_PER_DEFECTE = Object.freeze({
   valors: Object.freeze({ z1: 17, z2: 40, m: 2, a: 58, perfil: 'A', joc: 0.15 }),
+  // material i fatiga: σ_Flim (MPa), milions de cicles de la roda, corba Y_N i s_a mínim (× m)
+  flexio: Object.freeze({ sigmaFlim1: 300, sigmaFlim2: 300, milionsN2: 100, corbaYN: 'limitat', saMin: 0.3 }),
   tema: 'sistema',
   colors: Object.freeze({ clar: Object.freeze({}), fosc: Object.freeze({}) }), // només els canvis
 });
@@ -51,9 +56,16 @@ const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 export function configPerDefecte() {
   return {
     valors: { ...CONFIG_PER_DEFECTE.valors },
+    flexio: { ...CONFIG_PER_DEFECTE.flexio },
     tema: CONFIG_PER_DEFECTE.tema,
     colors: { clar: {}, fosc: {} },
   };
+}
+
+/** Indica si v és un valor correcte del paràmetre k de material i fatiga. */
+export function flexioValid(k, v) {
+  if (k === 'corbaYN') return CORBES_YN.includes(v);
+  return Number.isFinite(v) && (k === 'saMin' ? v >= 0 : v > 0);
 }
 
 /**
@@ -71,6 +83,8 @@ export function normalitzarConfig(brut) {
   if (Number.isFinite(v.a) && v.a > 0) c.valors.a = v.a;
   if (PERFILS_VALIDS.includes(v.perfil)) c.valors.perfil = v.perfil;
   if (Number.isFinite(v.joc) && v.joc >= 0) c.valors.joc = v.joc;
+  const f = brut.flexio || {};
+  for (const k of Object.keys(c.flexio)) if (flexioValid(k, f[k])) c.flexio[k] = f[k];
   if (TEMES.includes(brut.tema)) c.tema = brut.tema;
   for (const t of ['clar', 'fosc']) {
     const col = (brut.colors && brut.colors[t]) || {};

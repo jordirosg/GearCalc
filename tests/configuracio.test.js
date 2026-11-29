@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  configPerDefecte, normalitzarConfig, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut, COLORS_TEMA,
+  configPerDefecte, normalitzarConfig, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut, COLORS_TEMA, flexioValid,
 } from '../js/configuracio.js';
 
 test('configuració per defecte: joc 0,150 i valors inicials', () => {
@@ -23,6 +23,18 @@ test('normalitzar: descarta valors incorrectes i conserva els bons', () => {
   assert.deepEqual(c.colors, { clar: { pinyo: '#aabbcc' }, fosc: {} });
   assert.deepEqual(normalitzarConfig(null), configPerDefecte());
   assert.equal(normalitzarConfig({ tema: 'rosa' }).tema, 'sistema');
+});
+
+test('material i fatiga: valors per defecte i validació', () => {
+  const defecte = { sigmaFlim1: 300, sigmaFlim2: 300, milionsN2: 100, corbaYN: 'limitat', saMin: 0.3 };
+  assert.deepEqual(configPerDefecte().flexio, defecte);
+  assert.deepEqual(normalitzarConfig({ valors: { z1: 20 } }).flexio, defecte); // configuració antiga
+  const c = normalitzarConfig({
+    flexio: { sigmaFlim1: 430, sigmaFlim2: 0, milionsN2: '5', corbaYN: 'durabilitat', saMin: 0, altre: 1 },
+  });
+  assert.deepEqual(c.flexio, { ...defecte, sigmaFlim1: 430, corbaYN: 'durabilitat', saMin: 0 });
+  assert.equal(flexioValid('corbaYN', 'x'), false);
+  assert.equal(flexioValid('saMin', -0.1), false);
 });
 
 test('tema efectiu i colors amb canvis de l\'usuari', () => {

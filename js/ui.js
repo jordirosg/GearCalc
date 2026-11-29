@@ -2,10 +2,13 @@
 import {
   calcularParella, cotaFabricacio, contornRoda, anglesParella, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
 } from './geometry.js';
-import { crearGraficLliscament, actualitzarGraficLliscament, actualitzarColorsGrafic } from './charts.js';
 import {
-  CLAU_CONFIG, VARIABLE_CSS, normalitzarConfig, configPerDefecte, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut,
+  crearGraficLliscament, actualitzarGraficLliscament, crearGraficFlexio, actualitzarGraficFlexio, actualitzarColorsGrafic,
+} from './charts.js';
+import {
+  CLAU_CONFIG, VARIABLE_CSS, normalitzarConfig, configPerDefecte, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut, flexioValid,
 } from './configuracio.js';
+import { equilibriFlexio, corbesFlexio } from './flexio.js';
 import { crearPdf } from './pdf.js';
 import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixaGeneracio } from './generacio.js';
 
@@ -62,6 +65,7 @@ const capes = { primitives: true, base: true, linia: false };
 const llenc = $('llenc');
 const ctx = llenc.getContext('2d');
 const grafic = crearGraficLliscament($('grafic-lliscament'));
+const graficFlexio = crearGraficFlexio($('grafic-flexio'));
 
 // ---------------------------------------------------------------- entrades
 const entrades = { z1: $('z1'), z2: $('z2'), m: $('m'), a: $('a'), joc: $('joc'), perfil: $('perfil'), relacio: $('relacio') };
@@ -108,6 +112,7 @@ function llegirEntrades() {
 
 function recalcular({ encaixar = false } = {}) {
   const e = llegirEntrades();
+  mostrarNotaRelacio('');
   const relacio = 2 ** e.relacioLog;
   $('relacio-valor').textContent = f3(relacio);
   const a0 = (e.m * (e.z1 + e.z2)) / 2;
@@ -115,7 +120,7 @@ function recalcular({ encaixar = false } = {}) {
   for (const k of ['z1', 'z2', 'm', 'a', 'joc']) entrades[k].classList.remove('invalid');
 
   try {
-    const nova = calcularParella({ z1: e.z1, z2: e.z2, m: e.m, a: e.a, perfil: e.perfil, relacio, joc: e.joc });
+    const nova = calcularParella({ z1: e.z1, z2: e.z2, m: e.m, a: e.a, perfil: e.perfil, relacio, joc: e.joc, saMin: config.flexio.saMin });
     parella = nova;
     errorEntrades = false;
     dades = e;
@@ -124,6 +129,7 @@ function recalcular({ encaixar = false } = {}) {
     generacions = parella.rodes.map((rw) => prepararGeneracio(rw));
     pintarResultats();
     pintarFabricacio();
+    pintarFlexio();
     actualitzarGraficLliscament(grafic, lliscamentEspecific(parella));
     $('extrems-lliscament').textContent =
       `ζ₁ a A = ${fZeta(parella.zeta1A)} · ζ₂ a E = ${fZeta(parella.zeta2E)}`;
@@ -270,8 +276,28 @@ function pintarFabricacio() {
   $('nota-fabricacio').hidden = !f.nota;
 }
 
+/** Material i fatiga de la configuració, en les unitats de flexio.js. */
+function materialFlexio() {
+  const { sigmaFlim1, sigmaFlim2, milionsN2, corbaYN } = config.flexio;
+  return { sigmaFlim1, sigmaFlim2, N2: milionsN2 * 1e6, corbaYN };
+}
+
+function pintarFlexio() {
+  const dades = corbesFlexio(parella, materialFlexio(), config.flexio.saMin);
+  actualitzarGraficFlexio(graficFlexio, dades);
+  const { punts, equilibri, actual } = dades;
+  $('nota-flexio').textContent = punts.length
+    ? [
+      equilibri ? `○ Equilibri: x₁ = ${f4(equilibri.x1)}` : 'Sense equilibri',
+      actual ? `┆ Actual: x₁ = ${f4(actual.x1)}, S_F1 / S_F2 = ${f3(actual.relacioSF)}` : '┆ Actual: sense engranament vàlid',
+      'Ombrejat: soscavament o cap prim',
+    ].join(' · ')
+    : 'No hi ha cap repartiment amb engranament vàlid (ε_α > 1).';
+}
+
 // ---------------------------------------------------------------- ajuda de les taules
 const AJUDA = {
+  flexio: "Eix vertical: Y_F · Y_S (ISO 6336-3), sense unitats. La tensió al peu és σ_F = F_t / (b · m) · Y_F · Y_S: com més avall, menys tensió. El valor del pinyó es multiplica per σ_FP2 / σ_FP1 (σ_FP = σ_Flim · Y_N) per comparar-lo amb el de la roda. On es creuen les corbes, S_F1 = S_F2; la roda de la corba més alta és la més feble.",
   perfil: 'Perfil de referència de la cremallera generadora (ISO 53:1998). α_P = 20°, h_aP = 1 m.',
   joc: 'Joc normal entre flancs: el que deixa la parella muntada a la distància a.',
   kMesura: "Nombre de dents que abraça el micròmetre de plats. S'escull el que té les zones de tangència més llargues: el tram de flanc que recorren els plats quan el micròmetre bascula, tocant sempre l'evolvent (entre d_Nf i el cap) als dos costats.",
@@ -300,7 +326,7 @@ const AJUDA = {
   s: 'Gruix de la dent, mesurat en arc, sobre el diàmetre de referència d.',
   sb: 'Gruix de la dent sobre la circumferència base. La seva relació entre pinyó i roda és la que fixa el lliscador s_b1 / s_b2.',
   sw: 'Gruix sobre el diàmetre primitiu de funcionament. Amb joc nul, s_w1 + s_w2 = pas de funcionament (π · d_w / z).',
-  sa: "Gruix de la dent al cap (sobre d_a). Es recomana s_a ≥ 0,2 · m (avís); si s'anul·la, la dent és punxeguda.",
+  sa: "Gruix de la dent al cap (sobre d_a). Hi ha avís si és més petit que el mínim de Configuració (Material i fatiga); si s'anul·la, la dent és punxeguda.",
 };
 
 const escapar = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -310,6 +336,8 @@ function etiqueta(nom, ajuda) {
   if (!ajuda) return nom;
   return `<span class="etiqueta" tabindex="0" data-ajuda="${escapar(ajuda)}" aria-label="${escapar(`${nom}: ${ajuda}`)}">${nom}</span>`;
 }
+
+$('titol-flexio').innerHTML = etiqueta('Equilibri de flexió', AJUDA.flexio);
 
 // agrupa entrades ràpides (lliscador) en un càlcul per fotograma: tallar és costós
 let calculPendent = null;
@@ -346,6 +374,59 @@ $('btn-x-iguals').addEventListener('click', () => {
   recalcular();
 });
 
+$('btn-equi-res').addEventListener('click', () => {
+  if (calculPendent) recalcular(); // la parella ha de correspondre a les entrades actuals
+  if (!parella || errorEntrades) return;
+  const equilibri = equilibriFlexio(parella, materialFlexio());
+  if (!equilibri) {
+    mostrarNotaRelacio("No hi ha cap repartiment d'igual resistència a flexió. Revisa la geometria i el material (Configuració).");
+    return;
+  }
+  posarRelacioLog(Math.log2(equilibri.relacio));
+  recalcular();
+});
+
+/** Missatge sota els botons de repartiment (buit: s'amaga). */
+function mostrarNotaRelacio(text) {
+  $('nota-relacio').textContent = text;
+  $('nota-relacio').hidden = !text;
+}
+
+// Lliscador de repartiment: arrossegament relatiu. El valor no salta on es toca i avança
+// només una part del que es mou el dit, per poder-lo situar bé en una pantalla tàctil.
+const SENSIBILITAT_RELACIO = 0.5; // fracció del recorregut del dit (1 = lliscador normal)
+const pista = $('relacio-pista');
+let arrossegament = null; // { id, x, valor, inicial }
+function posarRelacioArrossegant(valor) {
+  const el = entrades.relacio;
+  arrossegament.valor = Math.min(Number(el.max), Math.max(Number(el.min), valor));
+  el.value = String(arrossegament.valor);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+pista.addEventListener('pointerdown', (ev) => {
+  if (arrossegament || ev.button !== 0) return;
+  const valor = Number(entrades.relacio.value);
+  arrossegament = { id: ev.pointerId, x: ev.clientX, valor, inicial: valor };
+  pista.setPointerCapture(ev.pointerId);
+});
+pista.addEventListener('pointermove', (ev) => {
+  if (!arrossegament || ev.pointerId !== arrossegament.id || ev.clientX === arrossegament.x) return;
+  const el = entrades.relacio;
+  const perPixel = (Number(el.max) - Number(el.min)) / pista.clientWidth;
+  const dx = ev.clientX - arrossegament.x;
+  arrossegament.x = ev.clientX;
+  posarRelacioArrossegant(arrossegament.valor + dx * perPixel * SENSIBILITAT_RELACIO);
+});
+pista.addEventListener('pointercancel', (ev) => {
+  // el navegador ha agafat el gest per desplaçar el calaix: es desfà el canvi
+  if (!arrossegament || ev.pointerId !== arrossegament.id) return;
+  if (arrossegament.valor !== arrossegament.inicial) posarRelacioArrossegant(arrossegament.inicial);
+  arrossegament = null;
+});
+pista.addEventListener('lostpointercapture', (ev) => {
+  if (arrossegament && ev.pointerId === arrossegament.id) arrossegament = null;
+});
+
 for (const [id, capa] of [['veure-primitives', 'primitives'], ['veure-base', 'base'], ['veure-linia', 'linia']]) {
   $(id).addEventListener('change', (ev) => {
     capes[capa] = ev.target.checked;
@@ -354,20 +435,18 @@ for (const [id, capa] of [['veure-primitives', 'primitives'], ['veure-base', 'ba
 }
 
 // ---------------------------------------------------------------- calaix
-// bloc Resultats plegable; l'estat es recorda en aquest navegador
+// blocs plegables; l'estat es recorda en aquest navegador
 const CLAU_UI = 'gearcalc.ui';
+const BLOCS = { resultatsOberts: $('bloc-resultats'), fabricacioOberts: $('bloc-fabricacio'), graficsOberts: $('bloc-grafics') };
 try {
   const ui = JSON.parse(localStorage.getItem(CLAU_UI) || '{}');
-  if (ui.resultatsOberts === false) $('bloc-resultats').open = false;
-  if (ui.fabricacioOberts === false) $('bloc-fabricacio').open = false;
+  for (const [clau, bloc] of Object.entries(BLOCS)) if (ui[clau] === false) bloc.open = false;
 } catch { /* emmagatzematge no disponible */ }
-for (const id of ['bloc-resultats', 'bloc-fabricacio']) {
-  $(id).addEventListener('toggle', () => {
+for (const bloc of Object.values(BLOCS)) {
+  bloc.addEventListener('toggle', () => {
     try {
-      localStorage.setItem(CLAU_UI, JSON.stringify({
-        resultatsOberts: $('bloc-resultats').open,
-        fabricacioOberts: $('bloc-fabricacio').open,
-      }));
+      const estat = Object.fromEntries(Object.entries(BLOCS).map(([clau, b]) => [clau, b.open]));
+      localStorage.setItem(CLAU_UI, JSON.stringify(estat));
     } catch { /* sense emmagatzematge */ }
   });
 }
@@ -414,15 +493,21 @@ function aplicarTema() {
   if (meta) meta.content = getComputedStyle(arrel).getPropertyValue('--fons').trim();
   llegirColors();
   actualitzarColorsGrafic(grafic);
+  actualitzarColorsGrafic(graficFlexio);
   dibuixar();
 }
 
 const cfgValors = { z1: $('cfg-z1'), z2: $('cfg-z2'), m: $('cfg-m'), a: $('cfg-a'), joc: $('cfg-joc'), perfil: $('cfg-perfil') };
+const cfgFlexio = Object.fromEntries(Object.keys(config.flexio).map((k) => [k, $(`cfg-${k}`)]));
 
 /** Posa la configuració actual als controls de la pantalla de configuració. */
 function omplirConfig() {
   for (const [k, el] of Object.entries(cfgValors)) {
     el.value = String(config.valors[k]);
+    el.classList.remove('invalid');
+  }
+  for (const [k, el] of Object.entries(cfgFlexio)) {
+    el.value = String(config.flexio[k]);
     el.classList.remove('invalid');
   }
   for (const r of document.querySelectorAll('input[name="cfg-tema"]')) r.checked = r.value === config.tema;
@@ -442,6 +527,18 @@ for (const [k, el] of Object.entries(cfgValors)) {
     if (!valid || el.value.trim() === '') return;
     config.valors[k] = v;
     desarConfig();
+  });
+}
+for (const [k, el] of Object.entries(cfgFlexio)) {
+  el.addEventListener('input', () => {
+    const buit = el.value.trim() === '';
+    const v = k === 'corbaYN' ? el.value : Number(el.value.replace(',', '.'));
+    const valid = !buit && flexioValid(k, v);
+    el.classList.toggle('invalid', !valid);
+    if (!valid) return;
+    config.flexio[k] = v;
+    desarConfig();
+    programarCalcul(); // canvien el gràfic de flexió i els avisos (s_a mínim)
   });
 }
 $('btn-cfg-actuals').addEventListener('click', () => {
@@ -492,6 +589,7 @@ $('btn-cfg-tot').addEventListener('click', () => {
   desarConfig();
   aplicarTema();
   omplirConfig();
+  programarCalcul(); // material i fatiga: gràfic de flexió i avisos
 });
 
 // ---------------------------------------------------------------- dibuix

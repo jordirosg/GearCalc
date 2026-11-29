@@ -342,7 +342,7 @@ export function contornRoda(flanc, z, { nCap = 6, nFons = 6 } = {}) {
   return sortida;
 }
 
-function validar({ z1, z2, m, a, perfil, relacio, joc }) {
+function validar({ z1, z2, m, a, perfil, relacio, joc, saMin }) {
   const enters = [
     ['z1', z1],
     ['z2', z2],
@@ -355,6 +355,7 @@ function validar({ z1, z2, m, a, perfil, relacio, joc }) {
   if (!PERFILS[perfil]) throw new Error(`Perfil desconegut: ${perfil}`);
   if (!(relacio > 0)) throw new Error('La relació de gruixos ha de ser positiva.');
   if (!(joc >= 0)) throw new Error('El joc ha de ser ≥ 0.');
+  if (!(saMin >= 0)) throw new Error('El gruix mínim al cap ha de ser ≥ 0.');
 }
 
 /**
@@ -388,12 +389,15 @@ export const reduccioJoc = (joc, m, alpha = ALPHA_P) => joc / (2 * m * Math.sin(
 
 /**
  * Càlcul de la parella pinyó/roda.
- * @param {{z1:number,z2:number,m:number,a:number,perfil?:string,relacio?:number,joc?:number,alpha?:number}} p
+ * @param {{z1:number,z2:number,m:number,a:number,perfil?:string,relacio?:number,joc?:number,alpha?:number,saMin?:number}} p
  *   relacio = s_b1 / s_b2 (gruix a la base pinyó / roda)
  *   joc = joc normal entre flancs j_n (mm); s'obté apropant l'eina (x₁ i x₂ més petits)
+ *   saMin = gruix mínim al cap, en múltiples de m: per sota hi ha avís
  */
-export function calcularParella({ z1, z2, m, a, perfil = 'A', relacio = 1, joc = 0, alpha = ALPHA_P }) {
-  validar({ z1, z2, m, a, perfil, relacio, joc });
+export function calcularParella({
+  z1, z2, m, a, perfil = 'A', relacio = 1, joc = 0, alpha = ALPHA_P, saMin = 0.3,
+}) {
+  validar({ z1, z2, m, a, perfil, relacio, joc, saMin });
   const a0 = (m * (z1 + z2)) / 2;
   const cosAw = (a0 * Math.cos(alpha)) / a;
   if (cosAw > 1) {
@@ -426,7 +430,9 @@ export function calcularParella({ z1, z2, m, a, perfil = 'A', relacio = 1, joc =
     if (rw.flanc.soscavaDent) avisos.push({ nivell: 'error', text: `${nom}: el soscavament destrueix la dent.` });
     else if (rw.soscavat) avisos.push({ nivell: 'avis', text: `${nom}: soscavament (x < x_min = ${dec3(rw.xMin)}).` });
     if (rw.flanc.punxegut || rw.sa <= 0) avisos.push({ nivell: 'error', text: `${nom}: dent punxeguda.` });
-    else if (rw.sa < 0.2 * m) avisos.push({ nivell: 'avis', text: `${nom}: gruix al cap petit (s_a < 0,2 m).` });
+    else if (rw.sa < saMin * m) {
+      avisos.push({ nivell: 'avis', text: `${nom}: gruix al cap petit (s_a < ${String(saMin).replace('.', ',')} m).` });
+    }
   }
 
   const [p1, p2] = rodes;

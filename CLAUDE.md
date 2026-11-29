@@ -9,7 +9,7 @@ La disposicion en pantalla debe ser vertical (para su visualizacion en smartphon
 
 
 ## Estructura
-- index.html, css/styles.css, js/ (módulos ES: geometry.js, ui.js, charts.js, generacio.js, configuracio.js, pdf.js)
+- index.html, css/styles.css, js/ (módulos ES: geometry.js, flexio.js, ui.js, charts.js, generacio.js, configuracio.js, pdf.js)
 - js/vendor/: jsPDF y fuente DejaVu (subconjunto) para el PDF
 - PWA: manifest.webmanifest, sw.js (al añadir ficheros, actualizar FITXERS y VERSIO), icones/
 - Gráficos con Chart.js (CDN); perfil del diente dibujado en <canvas> o SVG

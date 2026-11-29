@@ -3,7 +3,7 @@
 // Sempre es comprova amb el servidor si han canviat, sense refiar-se de la memòria cau HTTP del
 // navegador (GitHub Pages: 10 minuts), que podria barrejar fitxers de versions diferents.
 // Chart.js (CDN): primer la memòria cau.
-const VERSIO = 'gearcalc-v2';
+const VERSIO = 'gearcalc-v3';
 const FITXERS = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const FITXERS = [
   'css/styles.css',
   'js/ui.js',
   'js/geometry.js',
+  'js/flexio.js',
   'js/generacio.js',
   'js/charts.js',
   'js/configuracio.js',

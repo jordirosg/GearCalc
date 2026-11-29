@@ -189,6 +189,7 @@ html, body {
   color: var(--text-suau);
   margin: 18px 0 8px;
 }
+.calaix h3 { font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
 
 .boto-icona {
   border: none;
@@ -263,11 +264,18 @@ input[type="number"], select {
 input[type="number"]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 input.invalid { border-color: var(--error); }
 
+.graella .ample { grid-column: 1 / -1; }
+
+.nota[hidden] { display: none; }
+.nota.error { color: var(--error); }
 .nota { font-size: 13px; color: var(--text-suau); margin: 8px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .fila-lliscador span { color: var(--text); font-size: 15px; }
 .fila-lliscador output { font-variant-numeric: tabular-nums; font-weight: 600; }
 input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
+/* lliscador fi: l'arrossegament el gestiona la pista (ui.js); el teclat, l'input */
+.pista-fina { display: block; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.pista-fina input { display: block; height: 44px; pointer-events: none; }
 .extrems { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text-suau); }
 .extrems .botons { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 

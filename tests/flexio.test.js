@@ -1,0 +1,108 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { calcularParella } from '../js/geometry.js';
+import { factorVida, tensionsAdmissibles, flexioParella, equilibriFlexio, corbesFlexio } from '../js/flexio.js';
+
+const aprop = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} ≠ ${b} (tol ${tol})`);
+const ACER = { sigmaFlim1: 300, sigmaFlim2: 300, N2: 1e8, corbaYN: 'limitat' };
+
+test('factor de vida Y_N', () => {
+  for (const corba of ['limitat', 'durabilitat']) {
+    assert.equal(factorVida(500, corba), 2.5);
+    aprop(factorVida(3e6, corba), 1, 1e-12);
+    aprop(factorVida(3e5, corba), 10 ** 0.115, 1e-12);
+  }
+  aprop(factorVida(3e8, 'limitat'), 100 ** -0.02, 1e-12);
+  assert.equal(factorVida(3e8, 'durabilitat'), 1);
+  assert.equal(factorVida(500, 'cap'), 1);
+});
+
+test('el pinyó fa més cicles que la roda', () => {
+  const [s1, s2] = tensionsAdmissibles(11, 26, ACER);
+  aprop(s1 / s2, (26 / 11) ** -0.02, 1e-12);
+});
+
+// valors de referència calculats amb el codi de «Equilibri de flexió.html» (no té joc)
+test('sense joc, l\'equilibri coincideix amb «Equilibri de flexió»', () => {
+  const p = calcularParella({ z1: 11, z2: 26, m: 2.25, a: 43, perfil: 'A' });
+  aprop(p.sumaX, 0.6798357226080023, 1e-12);
+  aprop(equilibriFlexio(p, ACER).x1, 0.4645988268105219, 1e-9, 'dany limitat');
+  aprop(equilibriFlexio(p, { ...ACER, corbaYN: 'durabilitat' }).x1, 0.43343570603781123, 1e-9, 'durabilitat');
+  aprop(equilibriFlexio(p, { ...ACER, corbaYN: 'cap' }).x1, 0.43343570603781123, 1e-9, 'sense fatiga');
+
+  const e = equilibriFlexio(calcularParella({ z1: 17, z2: 40, m: 2, a: 58 }), ACER);
+  aprop(e.x1, 0.32794435253298493, 1e-9);
+  aprop(e.epsilonAlpha, 1.455452664664755, 1e-9);
+  const [f1, f2] = e.factors;
+  aprop(f1.YF, 1.4477908981992758, 1e-8);
+  aprop(f1.YS, 2.019600316852981, 1e-8);
+  aprop(f1.sF, 2.0858544738896363, 1e-8);
+  aprop(f1.hFe, 1.0806660698099948, 1e-8);
+  aprop(f1.rhoF, 0.47133514608087274, 1e-8);
+  aprop(f2.YF * f2.YS, 2.974428225174885, 1e-8);
+});
+
+test('la relació s_b1 / s_b2 de l\'equilibri dona la mateixa parella (perfils i joc)', () => {
+  for (const perfil of ['A', 'B', 'C', 'D']) {
+    for (const joc of [0, 0.15]) {
+      const entrada = { z1: 13, z2: 31, m: 2, a: 44.8, perfil, joc };
+      const e = equilibriFlexio(calcularParella(entrada), ACER);
+      aprop(e.relacioSF, 1, 1e-9, 'S_F1 / S_F2');
+      const p = calcularParella({ ...entrada, relacio: e.relacio });
+      aprop(p.rodes[0].x, e.x1, 1e-9, 'x1');
+      aprop(p.rodes[1].x, e.x2, 1e-9, 'x2');
+      aprop(p.epsilonAlpha, e.epsilonAlpha, 1e-9, 'ε_α'); // mateixos diàmetres de cap
+    }
+  }
+});
+
+test('l\'equilibri no depèn del repartiment de partida', () => {
+  const entrada = { z1: 17, z2: 40, m: 2, a: 58, joc: 0.15 };
+  const x1 = [0.7, 1, 1.5].map((relacio) => equilibriFlexio(calcularParella({ ...entrada, relacio }), ACER).x1);
+  aprop(x1[0], x1[1], 1e-12);
+  aprop(x1[2], x1[1], 1e-12);
+});
+
+test('més desplaçament reforça el pinyó, i un pinyó més resistent en necessita menys', () => {
+  const p = calcularParella({ z1: 17, z2: 40, m: 2, a: 58, joc: 0.15 });
+  const { x1 } = equilibriFlexio(p, ACER);
+  assert.ok(flexioParella(p, x1 + 0.1, [300, 300]).relacioSF > flexioParella(p, x1, [300, 300]).relacioSF);
+  assert.ok(equilibriFlexio(p, { ...ACER, sigmaFlim1: 330 }).x1 < x1);
+});
+
+test('rodes iguals: repartiment a parts iguals', () => {
+  const e = equilibriFlexio(calcularParella({ z1: 20, z2: 20, m: 1, a: 20.3, joc: 0.05 }), ACER);
+  aprop(e.x1, e.x2, 1e-9);
+  aprop(e.relacio, 1, 1e-9);
+});
+
+test('sense equilibri possible retorna null', () => {
+  const p = calcularParella({ z1: 17, z2: 40, m: 2, a: 58 });
+  assert.equal(equilibriFlexio(p, { ...ACER, sigmaFlim1: 3000 }), null);
+});
+
+test('corbes: es creuen a l\'equilibri i coincideixen amb la parella actual', () => {
+  const p = calcularParella({ z1: 11, z2: 26, m: 2.25, a: 43, joc: 0.15, relacio: 1.1 });
+  const c = corbesFlexio(p, ACER, 0.3);
+  aprop(c.equilibri.carrega[0], c.equilibri.carrega[1], 1e-8);
+  aprop(c.actual.x1, p.rodes[0].x, 1e-12);
+  aprop(c.actual.relacioSF, c.actual.carrega[1] / c.actual.carrega[0], 1e-12);
+  for (const i of [0, 1]) aprop(c.actual.sa[i], p.rodes[i].sa / p.rodes[i].m, 1e-9, 's_a');
+  // abans de l'equilibri el pinyó va més carregat que la roda; després, menys
+  for (const q of c.punts) assert.equal(q.carrega[0] > q.carrega[1], q.x1 < c.equilibri.x1);
+  assert.ok(c.xMin < c.equilibri.x1 && c.equilibri.x1 < c.xMax);
+});
+
+test('corbes: la zona admissible acaba on avisa calcularParella', () => {
+  const entrada = { z1: 11, z2: 26, m: 2.25, a: 43 };
+  const p = calcularParella(entrada);
+  const { admissible: [inici, final] } = corbesFlexio(p, ACER, 0.3);
+  aprop(inici, p.rodes[0].xMin, 1e-12); // soscavament del pinyó
+  aprop(flexioParella(p, final, [1, 1]).sa[0], 0.3, 1e-3); // cap prim del pinyó
+  const avisos = (x1) => calcularParella({ ...entrada, relacio: flexioParella(p, x1, [1, 1]).relacio }).avisos;
+  assert.deepEqual(avisos(inici + 0.01), []);
+  assert.deepEqual(avisos(final - 0.01), []);
+  assert.match(avisos(inici - 0.01)[0].text, /soscavament/);
+  assert.match(avisos(final + 0.01)[0].text, /gruix al cap/);
+  assert.equal(corbesFlexio(p, ACER, 2).admissible, null);
+});

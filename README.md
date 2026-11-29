@@ -15,7 +15,12 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
   - La distància entre centres fixa l'angle de pressió de funcionament α_w i la suma de
     desplaçaments x₁ + x₂.
   - La suma es reparteix amb un lliscador segons la relació de gruixos a la base s_b1 / s_b2
-    (inicialment 1). Botons per igualar gruixos a la base (s_b1 = s_b2) o desplaçaments (x₁ = x₂).
+    (inicialment 1). Botons per igualar gruixos a la base (s_b1 = s_b2), desplaçaments (x₁ = x₂) o
+    la resistència a flexió (**Equi.Res.**). El lliscador és d'arrossegament relatiu: no salta on es
+    toca i avança la meitat del que es mou el dit (`SENSIBILITAT_RELACIO` a `js/ui.js`).
+  - **Equi.Res.** dona els x₁ i x₂ que igualen els coeficients de seguretat a flexió (S_F1 = S_F2):
+    Y_F i Y_S segons la ISO 6336-3 (mètode B), i σ_Flim i factor de vida Y_N de cada roda segons
+    *Material i fatiga* de la configuració. Es calcula amb les dents tal com queden tallades (amb el joc).
   - Escurçament de cap (k·m) perquè el joc de fons sigui sempre c_P.
   - **Joc entre flancs j_n** (camp *Joc* de Dades): l'eina s'apropa en tallar i la suma de
     desplaçaments baixa en j_n / (2 m sin α), repartida mantenint s_b1 / s_b2. El diàmetre de
@@ -30,7 +35,11 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
   el tram de flanc que recorren els plats quan el micròmetre bascula, tocant sempre l'evolvent
   (entre el diàmetre de forma i el cap) als dos costats.
 - **Avisos**: soscavament, dent punxeguda, gruix al cap petit, interferència i recobriment baix.
-- **Gràfic de lliscament específic** al llarg de la línia d'engranament (Chart.js).
+- **Gràfics** (bloc plegable, Chart.js):
+  - **Equilibri de flexió**: Y_F·Y_S de cada roda en funció de x₁ (el del pinyó, multiplicat per
+    σ_FP2 / σ_FP1). On es creuen les corbes, S_F1 = S_F2. Marca l'equilibri (cercle), el x₁ actual
+    (línia discontínua) i les zones amb soscavament o cap prim (ombrejades).
+  - **Lliscament específic** al llarg de la línia d'engranament.
 
 ## Vistes
 
@@ -75,6 +84,9 @@ Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'apli
 
 - **Valors per defecte**: z₁, z₂, m, a, perfil ISO 53 i joc de funcionament j_n (inicialment 0,150 mm).
   Els valors inicials es defineixen només a `CONFIG_PER_DEFECTE` (`js/configuracio.js`).
+- **Material i fatiga** (per a Equi.Res.): σ_Flim de pinyó i roda, milions de cicles de la roda N₂
+  (N₁ = N₂ z₂ / z₁), corba Y_N i gruix mínim al cap s_a, que també és el llindar de l'avís de gruix
+  al cap petit (inicialment 0,3 m).
 - **Tema**: sistema, clar o fosc.
 - **Colors** de perfil i farciment (amb opacitat) del pinyó, la roda i l'eina, i dels eixos i
   circumferències. Es desen per a cada tema.
@@ -110,8 +122,9 @@ index.html            pàgina única: llenç a pantalla completa i calaix d'entr
 css/styles.css        estils (temes clar i fosc)
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
+js/flexio.js          equilibri de resistència a flexió (ISO 6336-3)
 js/generacio.js       vista de generació (ventall i animació del tall)
-js/charts.js          gràfic de lliscament específic (Chart.js des del CDN)
+js/charts.js          gràfics d'equilibri de flexió i de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors
 js/pdf.js             exportació a PDF
 js/vendor/            jsPDF 4.2.1 (MIT) i subconjunt de la font DejaVu Sans

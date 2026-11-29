@@ -66,6 +66,13 @@ test('relació per a desplaçaments iguals: x1 = x2', () => {
   }
 });
 
+test('avís de gruix al cap segons el mínim indicat', () => {
+  const entrada = { z1: 11, z2: 26, m: 2.25, a: 43 }; // s_a1 ≈ 0,37 m
+  const avisos = (saMin) => calcularParella({ ...entrada, saMin }).avisos.map((a) => a.text);
+  assert.deepEqual(avisos(0.3), []);
+  assert.deepEqual(avisos(0.4), ['Pinyó: gruix al cap petit (s_a < 0,4 m).']);
+});
+
 test('joc nul: s_w1 + s_w2 = pas de funcionament', () => {
   for (const a of [55.5, 57, 58, 60.2]) {
     const p = calcularParella({ z1: 17, z2: 40, m: 2, a, relacio: 1.2 });

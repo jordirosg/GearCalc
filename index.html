@@ -80,16 +80,20 @@
       <h2>Repartiment de desplaçaments</h2>
       <label class="fila-lliscador">
         <span>s_b1 / s_b2 = <output id="relacio-valor">1,000</output></span>
-        <input id="relacio" type="range" min="-1" max="1" step="any" value="0">
+        <span id="relacio-pista" class="pista-fina">
+          <input id="relacio" type="range" min="-1" max="1" step="any" value="0">
+        </span>
       </label>
       <div class="extrems">
         <span id="relacio-min">0,5</span>
         <span class="botons">
           <button id="btn-relacio-1" class="boto-text" title="Iguala el gruix a la base de pinyó i roda">s_b1 = s_b2</button>
           <button id="btn-x-iguals" class="boto-text" title="Iguala els desplaçaments de pinyó i roda">x₁ = x₂</button>
+          <button id="btn-equi-res" class="boto-text" title="Iguala la resistència a flexió de pinyó i roda (S_F1 = S_F2, ISO 6336-3) amb el material i la fatiga de Configuració">Equi.Res.</button>
         </span>
         <span id="relacio-max">2</span>
       </div>
+      <p class="nota error" id="nota-relacio" role="alert" hidden></p>
     </section>
 
     <section>
@@ -115,9 +119,15 @@
     </section>
 
     <section>
-      <h2>Lliscament específic</h2>
-      <div class="grafic"><canvas id="grafic-lliscament"></canvas></div>
-      <p class="nota" id="extrems-lliscament"></p>
+      <details id="bloc-grafics" class="plegable" open>
+        <summary><h2>Gràfics</h2></summary>
+        <h3 id="titol-flexio">Equilibri de flexió</h3>
+        <div class="grafic"><canvas id="grafic-flexio"></canvas></div>
+        <p class="nota" id="nota-flexio"></p>
+        <h3>Lliscament específic</h3>
+        <div class="grafic"><canvas id="grafic-lliscament"></canvas></div>
+        <p class="nota" id="extrems-lliscament"></p>
+      </details>
     </section>
 
     <section>
@@ -155,6 +165,24 @@
         <button id="btn-cfg-actuals" class="boto-text" title="Desa com a valors per defecte els valors de Dades">Agafa els de Dades</button>
         <button id="btn-cfg-aplicar" class="boto-text" title="Posa aquests valors a Dades">Aplica a Dades</button>
       </p>
+    </section>
+
+    <section>
+      <h2>Material i fatiga</h2>
+      <p class="nota">Per al botó Equi.Res. de Dades. El gruix mínim s_a també fixa l'avís de cap prim.</p>
+      <div class="graella">
+        <label>σ_Flim pinyó (MPa)<input id="cfg-sigmaFlim1" type="number" min="0" step="10" inputmode="decimal"></label>
+        <label>σ_Flim roda (MPa)<input id="cfg-sigmaFlim2" type="number" min="0" step="10" inputmode="decimal"></label>
+        <label>Cicles roda N₂ (milions)<input id="cfg-milionsN2" type="number" min="0" step="any" inputmode="decimal" title="El pinyó en fa N₁ = N₂ · z₂ / z₁"></label>
+        <label>s_a mínim al cap (× m)<input id="cfg-saMin" type="number" min="0" step="0.05" inputmode="decimal"></label>
+        <label class="ample">Corba Y_N
+          <select id="cfg-corbaYN">
+            <option value="limitat">Acer, vida llarga amb dany limitat</option>
+            <option value="durabilitat">Durabilitat (Y_N = 1 des de 3·10⁶ cicles)</option>
+            <option value="cap">No considerar fatiga</option>
+          </select>
+        </label>
+      </div>
     </section>
 
     <section>

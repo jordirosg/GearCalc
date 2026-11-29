@@ -15,7 +15,6 @@ export const PERFILS = Object.freeze({
 /** Número amb 3 decimals i coma decimal, per als missatges. */
 const dec3 = (v) => v.toFixed(3).replace('.', ',');
 
-export const grausARad = (g) => (g * Math.PI) / 180;
 export const radAGraus = (r) => (r * 180) / Math.PI;
 
 /** Funció evolvent: inv α = tan α − α */
@@ -184,17 +183,6 @@ export function contornCremallera(roda, { dents = 2, nArrodoniment = 16 } = {}) 
   const vCos = vTop + 1.5 * roda.m;
   const tancat = [...perfil, [perfil[perfil.length - 1][0], vCos], [perfil[0][0], vCos]];
   return { tancat, dents: perfil };
-}
-
-/** Eina col·locada per a l'angle de rodolament φ, en el sistema de la roda. */
-export function posicioEina(phi, r, pts) {
-  const c = Math.cos(phi);
-  const s = Math.sin(phi);
-  return pts.map(([u, v]) => {
-    const X = u + r * phi;
-    const Y = r + v;
-    return [X * c - Y * s, X * s + Y * c];
-  });
 }
 
 /**

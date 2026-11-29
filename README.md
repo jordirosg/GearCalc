@@ -62,7 +62,8 @@ obert l'aplicació; si s'executa en local, la pública (https://jordirosg.github
 
 Es pot instal·lar al mòbil o a l'ordinador («Afegeix a la pantalla d'inici» / «Instal·la») i funciona
 sense connexió. El service worker (`sw.js`) va primer a la xarxa per als fitxers propis, de manera
-que les versions noves arriben soles quan hi ha connexió; Chart.js es desa a la memòria cau.
+que les versions noves arriben soles quan hi ha connexió (comprova sempre amb el servidor si han
+canviat, sense refiar-se de la memòria cau HTTP); Chart.js es desa a la memòria cau.
 Si s'afegeix un fitxer nou a l'aplicació, cal afegir-lo a la llista `FITXERS` de `sw.js` i pujar `VERSIO`.
 
 Les icones (`icones/`) es generen amb perfils reals tallats per la cremallera: `node eines/icona.mjs any`

@@ -65,15 +65,16 @@
         <label>Joc j_n (mm)<input id="joc" type="number" min="0" step="0.01" inputmode="decimal" title="Joc normal entre flancs: s'obté apropant l'eina en tallar (x₁ i x₂ més petits)"></label>
       </div>
       <p class="nota">a₀ = <span id="a0">–</span> mm <button id="btn-a0" class="boto-text">usa a₀</button></p>
-      <label>Perfil de referència ISO 53
+      <label>Perfil de referència (A–D: ISO 53)
         <select id="perfil">
           <option value="A">A — h_fP 1,25 m · ρ_fP 0,38 m</option>
           <option value="B">B — h_fP 1,25 m · ρ_fP 0,30 m</option>
           <option value="C">C — h_fP 1,25 m · ρ_fP 0,25 m</option>
           <option value="D">D — h_fP 1,40 m · ρ_fP 0,39 m</option>
+          <option value="S">S (Stub) — h_fP 1,00 m · ρ_fP 0,25 m</option>
         </select>
       </label>
-      <p class="nota">α_P = 20° · h_aP = 1,00 m</p>
+      <p class="nota">α_P = 20° · h_aP = 1,00 m (perfil S: 0,80 m)</p>
     </section>
 
     <section>
@@ -87,7 +88,7 @@
       <div class="extrems">
         <span id="relacio-min">0,5</span>
         <span class="botons">
-          <button id="btn-equi-res" class="boto-text" title="Iguala la resistència a flexió de pinyó i roda (S_F1 = S_F2, ISO 6336-3) amb el material i la fatiga de Configuració. Es fa sol en obrir l'aplicació i en canviar z₁, z₂, m o a">Equi.Res.</button>
+          <button id="btn-equi-res" class="boto-text" title="Iguala la resistència a flexió de pinyó i roda (S_F1 = S_F2, ISO 6336-3) amb el material i la fatiga de Configuració. Es fa sol en obrir l'aplicació i en canviar z₁, z₂, m, a o el perfil">Equi.Res.</button>
           <button id="btn-relacio-1" class="boto-text" title="Iguala el gruix a la base de pinyó i roda">s_b1 = s_b2</button>
           <button id="btn-x-iguals" class="boto-text" title="Iguala els desplaçaments de pinyó i roda">x₁ = x₂</button>
         </span>
@@ -152,12 +153,13 @@
         <label>Mòdul m (mm)<input id="cfg-m" type="number" min="0.05" step="0.05" inputmode="decimal"></label>
         <label>Dist. centres a (mm)<input id="cfg-a" type="number" min="0" step="0.1" inputmode="decimal"></label>
         <label>Joc de funcionament j_n (mm)<input id="cfg-joc" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Perfil ISO 53
+        <label>Perfil
           <select id="cfg-perfil">
             <option value="A">A</option>
             <option value="B">B</option>
             <option value="C">C</option>
             <option value="D">D</option>
+            <option value="S">S (Stub)</option>
           </select>
         </label>
       </div>

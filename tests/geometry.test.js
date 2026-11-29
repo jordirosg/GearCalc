@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ALPHA_P,
   PERFILS,
+  nomPerfil,
   inv,
   gruixBase,
   calcularParella,
@@ -30,8 +31,30 @@ test('funció evolvent', () => {
   aprop(inv(0), 0, 1e-15);
 });
 
+test('perfil S (Stub): el C amb les alçades multiplicades per 0,8', () => {
+  const { C, S } = PERFILS;
+  aprop(S.haP, 0.8 * C.haP, 1e-12);
+  aprop(S.hfP, 0.8 * C.hfP, 1e-12);
+  assert.equal(S.rhoFP, C.rhoFP);
+  // dents sense desplaçament: alçada total 1,8 m
+  const p = calcularParella({ z1: 20, z2: 20, m: 2, a: 40, perfil: 'S' });
+  aprop(p.rodes[0].da, 43.2, 1e-9);
+  aprop(p.rodes[0].df, 36, 1e-9);
+  assert.equal(nomPerfil('S'), 'S (Stub)');
+  assert.equal(nomPerfil('C'), 'ISO 53 C');
+});
+
+test('tots els perfils: l\'arrodoniment cap a l\'eina i no envaeix el flanc útil', () => {
+  for (const [nom, P] of Object.entries(PERFILS)) {
+    const cr = dadesCremallera(1, 0, nom);
+    assert.ok(cr.uC <= Math.PI / 2, `${nom}: el cap de l'eina no té prou amplada`);
+    // tolerància: la norma arrodoneix ρ_fP a 2 decimals (perfil A: 0,99998 m)
+    assert.ok(-cr.vF >= P.haP - 1e-4, `${nom}: l'arrodoniment comença abans de h_aP`);
+  }
+});
+
 test('perfils ISO 53', () => {
-  assert.deepEqual(Object.keys(PERFILS), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(Object.keys(PERFILS), ['A', 'B', 'C', 'D', 'S']);
   assert.equal(PERFILS.D.hfP, 1.4);
   assert.equal(PERFILS.C.rhoFP, 0.25);
 });
@@ -105,7 +128,7 @@ test('joc entre flancs: redueix x₁ + x₂ i dona j_n a la línia d\'acció', (
 });
 
 test('joc de fons = c_P als dos costats per a cada perfil', () => {
-  for (const perfil of ['A', 'B', 'C', 'D']) {
+  for (const perfil of Object.keys(PERFILS)) {
     const p = calcularParella({ z1: 17, z2: 40, m: 2, a: 58.4, perfil, relacio: 0.8 });
     const cP = (PERFILS[perfil].hfP - PERFILS[perfil].haP) * 2;
     aprop(p.jocFons[0], cP, 1e-10, perfil);
@@ -129,7 +152,7 @@ test('distància entre centres impossible', () => {
 });
 
 test('trocoide: comença al fons i enllaça tangent amb l\'evolvent', () => {
-  for (const perfil of ['A', 'B', 'C', 'D']) {
+  for (const perfil of Object.keys(PERFILS)) {
     const p = calcularParella({ z1: 25, z2: 40, m: 3, a: 99, perfil });
     for (const rw of p.rodes) {
       const cr = dadesCremallera(rw.m, rw.x, perfil);
@@ -179,6 +202,8 @@ test('la dent generada no penetra la cremallera (normal i amb soscavament)', () 
     { z1: 17, z2: 40, m: 2, a: 58, perfil: 'A' },
     { z1: 30, z2: 31, m: 1, a: 30.5, perfil: 'D' },
     { z1: 8, z2: 8, m: 1, a: 8, perfil: 'C' }, // soscavament fort
+    { z1: 17, z2: 40, m: 2, a: 58, perfil: 'S' },
+    { z1: 8, z2: 30, m: 1, a: 19, perfil: 'S' }, // soscavament
     { z1: 9, z2: 60, m: 1, a: 34.5, perfil: 'B', relacio: 0.7 },
   ];
   for (const cas of casos) {
@@ -214,6 +239,7 @@ test("la traça de l'eina coincideix amb l'evolvent i la trocoide analítiques",
   const casos = [
     { z1: 17, z2: 40, m: 2, a: 58, perfil: 'A' },
     { z1: 25, z2: 31, m: 3, a: 85, perfil: 'D', relacio: 1.4 },
+    { z1: 17, z2: 40, m: 2, a: 58, perfil: 'S' },
     { z1: 9, z2: 60, m: 1, a: 34.5, perfil: 'B', relacio: 0.7 },
   ];
   for (const cas of casos) {

@@ -1,6 +1,8 @@
 // Configuració de l'aplicació: valors per defecte, tema i colors.
 // Funcions pures (sense DOM) per poder-les provar; la interfície és a ui.js.
 
+import { PERFILS } from './geometry.js';
+
 export const CLAU_CONFIG = 'gearcalc.config';
 
 /** Colors de dibuix de cada tema. Els farciments porten opacitat (#rrggbbaa). */
@@ -37,7 +39,7 @@ export const VARIABLE_CSS = Object.freeze({
 });
 
 export const TEMES = Object.freeze(['sistema', 'clar', 'fosc']);
-export const PERFILS_VALIDS = Object.freeze(['A', 'B', 'C', 'D']);
+export const PERFILS_VALIDS = Object.freeze(Object.keys(PERFILS));
 
 /** Corbes del factor de vida Y_N (vegeu factorVida a flexio.js). */
 export const CORBES_YN = Object.freeze(['limitat', 'durabilitat', 'cap']);

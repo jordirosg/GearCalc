@@ -1,6 +1,6 @@
 // Interfície: calaix d'entrada, llenç a pantalla completa (pinyó a dalt, roda a baix).
 import {
-  calcularParella, parametresParella, cotaFabricacio, contornRoda, anglesParella, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
+  calcularParella, parametresParella, nomPerfil, cotaFabricacio, contornRoda, anglesParella, lliscamentEspecific, radAGraus, relacioDesplacamentsIguals, liniaAccio, contactesActius,
 } from './geometry.js';
 import {
   crearGraficLliscament, actualitzarGraficLliscament, crearGraficFlexio, actualitzarGraficFlexio, actualitzarColorsGrafic,
@@ -243,7 +243,7 @@ function filesFabricacio() {
   const fora = ['pinyó', 'roda'].filter((_, i) => !cotes[i].dinsFlanc);
   return {
     parella: [
-      ['Perfil ISO 53', [perfil], AJUDA.perfil],
+      ['Perfil', [nomPerfil(perfil)], AJUDA.perfil],
       ['Mòdul m (mm)', [f3(m)], ''],
       ['Dist. centres a (mm)', [f3(a)], ''],
       ['Joc j_n (mm)', [f3(joc)], AJUDA.joc],
@@ -272,7 +272,7 @@ function filesEntrades() {
     ['Mòdul m (mm)', [f3(m)]],
     ['Dist. centres a (mm)', [f3(a)]],
     ['Joc j_n (mm)', [f3(joc)]],
-    ['Perfil de referència ISO 53', [perfil]],
+    ['Perfil de referència', [nomPerfil(perfil)]],
     ['s_b1 / s_b2', [f3(relacio)]],
   ];
 }
@@ -321,7 +321,7 @@ function pintarFlexio() {
 // ---------------------------------------------------------------- ajuda de les taules
 const AJUDA = {
   flexio: "Eix vertical: Y_F · Y_S (ISO 6336-3), sense unitats. La tensió al peu és σ_F = F_t / (b · m) · Y_F · Y_S: com més avall, menys tensió. El valor del pinyó es multiplica per σ_FP2 / σ_FP1 (σ_FP = σ_Flim · Y_N) per comparar-lo amb el de la roda. On es creuen les corbes, S_F1 = S_F2; la roda de la corba més alta és la més feble.",
-  perfil: 'Perfil de referència de la cremallera generadora (ISO 53:1998). α_P = 20°, h_aP = 1 m.',
+  perfil: 'Perfil de referència de la cremallera generadora: A, B, C i D són de la ISO 53:1998 (h_aP = 1 m). S (Stub, dent rebaixada) no és de la norma: és el C amb h_aP i h_fP multiplicats per 0,8 (h_aP = 0,8 m, h_fP = 1 m). α_P = 20°.',
   joc: 'Joc normal entre flancs: el que deixa la parella muntada a la distància a.',
   kMesura: "Nombre de dents que abraça el micròmetre de plats. S'escull el que té les zones de tangència més llargues: el tram de flanc que recorren els plats quan el micròmetre bascula, tocant sempre l'evolvent (entre d_Nf i el cap) als dos costats.",
   W: 'Cota sobre k dents (Wildhaber): W_k = m cos α [(k − 0,5) π + z inv α] + 2 x m sin α. Inclou l\'aprimament pel joc.',
@@ -333,7 +333,7 @@ const AJUDA = {
   jocTangencial: 'Joc entre flancs mesurat en arc sobre les circumferències primitives de funcionament. j_n = j_t · cos α_w.',
   k: "Escurçament de cap (k · m ≤ 0). Retalla el diàmetre de cap perquè el joc de fons continuï valent c_P quan a ≠ a₀.",
   epsilonAlpha: "Grau de recobriment: nombre mitjà de parells de dents en contacte. Ha de ser > 1; recomanable ≥ 1,1–1,2.",
-  jocFons: "Separació radial entre el fons d'aquesta roda i el cap de la conjugada. Ha de coincidir amb c_P de la cremallera (0,25 m; 0,40 m al perfil D).",
+  jocFons: "Separació radial entre el fons d'aquesta roda i el cap de la conjugada. Ha de coincidir amb c_P de la cremallera (0,25 m; 0,40 m al perfil D; 0,20 m al perfil S).",
   zeta1A: "Lliscament específic del pinyó a l'inici del contacte (A), al seu peu: el valor més desfavorable del pinyó. Convé que |ζ₁ a A| i |ζ₂ a E| siguin semblants; es reparteixen amb el lliscador s_b1 / s_b2.",
   zeta2E: "Lliscament específic de la roda al final del contacte (E), al seu peu: el valor més desfavorable de la roda. Si |ζ₁ a A| és més gran, dona més desplaçament al pinyó (x₁ més gran).",
   z: 'Nombre de dents.',
@@ -377,13 +377,13 @@ function programarCalcul({ encaixar = false, equilibrar = false } = {}) {
     recalcular(op);
   });
 }
-// en canviar z₁, z₂, m o a, el repartiment per defecte és el d'igual resistència (Equi.Res.)
+// en canviar z₁, z₂, m, a o el perfil, el repartiment per defecte és el d'igual resistència (Equi.Res.)
 for (const k of ['z1', 'z2', 'm']) {
   entrades[k].addEventListener('input', () => programarCalcul({ encaixar: true, equilibrar: true }));
 }
-entrades.a.addEventListener('input', () => programarCalcul({ equilibrar: true }));
-for (const k of ['joc', 'perfil', 'relacio']) entrades[k].addEventListener('input', () => programarCalcul());
-entrades.perfil.addEventListener('change', () => programarCalcul());
+for (const k of ['a', 'perfil']) entrades[k].addEventListener('input', () => programarCalcul({ equilibrar: true }));
+entrades.perfil.addEventListener('change', () => programarCalcul({ equilibrar: true }));
+for (const k of ['joc', 'relacio']) entrades[k].addEventListener('input', () => programarCalcul());
 
 $('btn-a0').addEventListener('click', () => {
   const e = llegirEntrades();

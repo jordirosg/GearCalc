@@ -4,13 +4,20 @@
 
 export const ALPHA_P = (20 * Math.PI) / 180; // angle de pressió del perfil de referència
 
-/** Perfils de referència ISO 53:1998, en múltiples del mòdul. */
+/**
+ * Perfils de referència, en múltiples del mòdul. A–D: ISO 53:1998.
+ * S (Stub, dent rebaixada): no és de la norma; com el C amb h_aP i h_fP multiplicats per 0,8.
+ */
 export const PERFILS = Object.freeze({
   A: Object.freeze({ haP: 1.0, hfP: 1.25, rhoFP: 0.38 }),
   B: Object.freeze({ haP: 1.0, hfP: 1.25, rhoFP: 0.30 }),
   C: Object.freeze({ haP: 1.0, hfP: 1.25, rhoFP: 0.25 }),
   D: Object.freeze({ haP: 1.0, hfP: 1.4, rhoFP: 0.39 }),
+  S: Object.freeze({ haP: 0.8, hfP: 1.0, rhoFP: 0.25 }),
 });
+
+/** Nom complet d'un perfil: 'ISO 53 A'… o 'S (Stub)'. */
+export const nomPerfil = (perfil) => (perfil === 'S' ? 'S (Stub)' : `ISO 53 ${perfil}`);
 
 /** Número amb 3 decimals i coma decimal, per als missatges. */
 const dec3 = (v) => v.toFixed(3).replace('.', ',');

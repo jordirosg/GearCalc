@@ -1,7 +1,7 @@
 // Exportació a PDF (A4): dibuix vectorial de la parella a escala normalitzada amb les
 // Dades fabricació, i una segona pàgina amb les Dades i els Resultats.
 // jsPDF i la font es carreguen només quan es demana el PDF.
-import { contornRoda, anglesParella, liniaAccio, contactesActius } from './geometry.js';
+import { nomPerfil, contornRoda, anglesParella, liniaAccio, contactesActius } from './geometry.js';
 
 /** Escales normalitzades (ISO 5455), de més gran a més petita. */
 export const ESCALES = Object.freeze([50, 20, 10, 5, 2, 1, 1 / 2, 1 / 5, 1 / 10, 1 / 20, 1 / 50, 1 / 100]);
@@ -130,7 +130,7 @@ function capcalera(doc, { parella }) {
   doc.setFontSize(9.5);
   doc.setTextColor(...TEXT);
   doc.text(
-    `Parella z₁ = ${z1} / z₂ = ${z2} · m = ${n(m)} mm · a = ${n(a)} mm · perfil ISO 53 ${perfil} · j_n = ${n(joc)} mm`,
+    `Parella z₁ = ${z1} / z₂ = ${z2} · m = ${n(m)} mm · a = ${n(a)} mm · perfil ${nomPerfil(perfil)} · j_n = ${n(joc)} mm`,
     MARGE, 21,
   );
   doc.setDrawColor(...VORA);

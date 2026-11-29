@@ -22,6 +22,7 @@ test('normalitzar: descarta valors incorrectes i conserva els bons', () => {
   assert.equal(c.tema, 'fosc');
   assert.deepEqual(c.colors, { clar: { pinyo: '#aabbcc' }, fosc: {} });
   assert.deepEqual(normalitzarConfig(null), configPerDefecte());
+  assert.equal(normalitzarConfig({ valors: { perfil: 'S' } }).valors.perfil, 'S');
   assert.equal(normalitzarConfig({ tema: 'rosa' }).tema, 'sistema');
 });
 

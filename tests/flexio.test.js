@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularParella, parametresParella } from '../js/geometry.js';
+import { PERFILS, calcularParella, parametresParella } from '../js/geometry.js';
 import { factorVida, tensionsAdmissibles, flexioParella, equilibriFlexio, corbesFlexio } from '../js/flexio.js';
 
 const aprop = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} ≠ ${b} (tol ${tol})`);
@@ -43,7 +43,7 @@ test('sense joc, l\'equilibri coincideix amb «Equilibri de flexió»', () => {
 });
 
 test('la relació s_b1 / s_b2 de l\'equilibri dona la mateixa parella (perfils i joc)', () => {
-  for (const perfil of ['A', 'B', 'C', 'D']) {
+  for (const perfil of Object.keys(PERFILS)) {
     for (const joc of [0, 0.15]) {
       const entrada = { z1: 13, z2: 31, m: 2, a: 44.8, perfil, joc };
       const e = equilibriFlexio(calcularParella(entrada), ACER);

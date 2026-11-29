@@ -2,6 +2,8 @@
 
 Càlcul i visualització d'engranatges cilíndrics de dentat recte exterior amb perfil d'evolvent,
 segons **ISO 21771** i amb el perfil de referència de la cremallera **ISO 53:1998** (perfils A, B, C i D).
+També hi ha el perfil **S (Stub)**, de dent rebaixada, que no és de la norma: com el C, amb les
+alçades multiplicades per 0,8 (h_aP = 0,8 m, h_fP = 1 m, ρ_fP = 0,25 m; c_P = 0,2 m).
 
 Aplicació web en HTML i JavaScript pur (mòduls ES), sense frameworks ni procés de compilació.
 Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
@@ -22,8 +24,8 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
     Y_F i Y_S segons la ISO 6336-3 (mètode B), i σ_Flim i factor de vida Y_N de cada roda segons
     *Material i fatiga* de la configuració. Es calcula amb les dents tal com queden tallades (amb el joc).
     És el repartiment per defecte: s'aplica sol en obrir l'aplicació (si no hi ha equilibri,
-    s_b1 / s_b2 = 1) i en canviar z₁, z₂, m o a (també amb *usa a₀* i
-    *Aplica a Dades*). En canviar el joc, el perfil o el material es manté s_b1 / s_b2.
+    s_b1 / s_b2 = 1) i en canviar z₁, z₂, m, a o el perfil (també amb *usa a₀* i
+    *Aplica a Dades*). En canviar el joc o el material es manté s_b1 / s_b2.
   - Escurçament de cap (k·m) perquè el joc de fons sigui sempre c_P.
   - **Joc entre flancs j_n** (camp *Joc* de Dades): l'eina s'apropa en tallar i la suma de
     desplaçaments baixa en j_n / (2 m sin α), repartida mantenint s_b1 / s_b2. El diàmetre de
@@ -85,7 +87,7 @@ i `node eines/icona.mjs maskable`, i després `rsvg-convert` per als PNG.
 
 Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'aplica en cada arrencada:
 
-- **Valors per defecte**: z₁, z₂, m, a, perfil ISO 53 i joc de funcionament j_n (inicialment 0,150 mm).
+- **Valors per defecte**: z₁, z₂, m, a, perfil i joc de funcionament j_n (inicialment 0,150 mm).
   Els valors inicials es defineixen només a `CONFIG_PER_DEFECTE` (`js/configuracio.js`).
 - **Material i fatiga** (per a Equi.Res.): σ_Flim de pinyó i roda, milions de cicles de la roda N₂
   (N₁ = N₂ z₂ / z₁), corba Y_N i gruix mínim al cap s_a, que també és el llindar de l'avís de gruix

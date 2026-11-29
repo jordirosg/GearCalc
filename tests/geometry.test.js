@@ -20,6 +20,7 @@ import {
   contactesActius,
   cotaSobreDents,
   cotaFabricacio,
+  zonaTangencia,
 } from '../js/geometry.js';
 
 const aprop = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} ≠ ${b} (tol ${tol})`);
@@ -375,7 +376,48 @@ test('cota sobre k dents: fórmula ISO i tangència a les evolvents', () => {
   }
 });
 
-test('cota de fabricació: k amb la tangència més propera a d', () => {
+test('zona de tangència: coincideix amb el basculament sobre el perfil tallat', () => {
+  const p = calcularParella({ z1: 17, z2: 40, m: 2, a: 58, joc: 0.15 });
+  for (const r of p.rodes) {
+    const rb = r.db / 2;
+    const util = (R) => R >= r.flanc.rForma && R <= r.flanc.rCap;
+    const xy = ({ R, beta }) => [R * Math.sin(beta), R * Math.cos(beta)];
+    let ambZona = 0;
+    for (let k = 1; k < r.z; k++) {
+      const { W } = cotaSobreDents(r, k);
+      const zona = zonaTangencia(r, k);
+      // força bruta: arc del perfil tallat on l'altre contacte (L₂ = W − L₁) també és a l'evolvent útil
+      let arc = 0;
+      for (let i = 1; i < r.flanc.punts.length; i++) {
+        const [A, B] = [r.flanc.punts[i - 1], r.flanc.punts[i]];
+        const R1 = (A.R + B.R) / 2;
+        if (!util(R1)) continue;
+        const L2 = W - Math.sqrt(R1 * R1 - rb * rb);
+        if (L2 < 0 || !util(Math.hypot(rb, L2))) continue;
+        const [[ax, ay], [bx, by]] = [xy(A), xy(B)];
+        arc += Math.hypot(bx - ax, by - ay);
+      }
+      aprop(arc, zona.longitud, 0.03 * r.m, `arc z=${r.z} k=${k}`);
+      if (zona.longitud > 0) {
+        ambZona++;
+        assert.ok(zona.dMin >= r.dNf - 1e-9 && zona.dMax <= 2 * r.flanc.rCap + 1e-9, 'dins el flanc útil');
+      }
+    }
+    assert.ok(ambZona >= 2, `z=${r.z}: hi ha més d'una k possible`);
+  }
+});
+
+test('cota de fabricació: sense cap zona, la k més propera al flanc útil', () => {
+  const p = calcularParella({ z1: 40, z2: 40, m: 1, a: 40 });
+  // flanc útil fictici, massa curt perquè cap k hi toqui
+  const d = cotaSobreDents(p.rodes[0], 5).dTangencia + 0.1;
+  const c = cotaFabricacio({ ...p.rodes[0], dNf: d, flanc: { rCap: d / 2 + 0.01 } });
+  assert.equal(c.dinsFlanc, false);
+  assert.equal(c.zona.longitud, 0);
+  assert.equal(c.k, 5);
+});
+
+test('cota de fabricació: k amb les zones de tangència més llargues', () => {
   // engranatge normal z = 40: k = 5 (clàssic z α / 180° + 0,5 ≈ 4,9)
   const p = calcularParella({ z1: 40, z2: 40, m: 1, a: 40 });
   assert.equal(cotaFabricacio(p.rodes[0]).k, 5);
@@ -384,10 +426,9 @@ test('cota de fabricació: k amb la tangència més propera a d', () => {
     for (const r of q.rodes) {
       const c = cotaFabricacio(r);
       assert.ok(c.dinsFlanc, `dins el flanc z=${r.z}`);
+      assert.ok(c.dTangencia > c.zona.dMin && c.dTangencia < c.zona.dMax, 'la tangència és dins la zona');
       for (let k = 1; k < r.z; k++) {
-        const o = cotaSobreDents(r, k);
-        const dins = o.dTangencia >= r.dNf - 1e-9 && o.dTangencia <= 2 * r.flanc.rCap + 1e-9;
-        if (dins) assert.ok(Math.abs(c.dTangencia - r.d) <= Math.abs(o.dTangencia - r.d) + 1e-12, `k=${k} millor que ${c.k}`);
+        assert.ok(c.zona.longitud >= zonaTangencia(r, k).longitud, `k=${k} millor que ${c.k}`);
       }
     }
   }

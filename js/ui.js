@@ -222,6 +222,7 @@ function filesFabricacio() {
     rodes: [
       ['z', perRoda((w) => String(w.z)), AJUDA.z],
       ['x', perRoda((w) => f4(w.x)), AJUDA.x],
+      ['d_a exterior (mm)', perRoda((w) => f3(w.da)), AJUDA.da],
       ['k (dents de mesura)', cotes.map((c) => String(c.k)), AJUDA.kMesura],
       ['W_k cota sobre k dents (mm)', cotes.map((c) => f3(c.W)), AJUDA.W],
       ['d tangència (mm)', cotes.map((c) => f3(c.dTangencia)), AJUDA.dTangencia],
@@ -273,7 +274,7 @@ function pintarFabricacio() {
 const AJUDA = {
   perfil: 'Perfil de referència de la cremallera generadora (ISO 53:1998). α_P = 20°, h_aP = 1 m.',
   joc: 'Joc normal entre flancs: el que deixa la parella muntada a la distància a.',
-  kMesura: "Nombre de dents que abraça el micròmetre de plats. S'escull perquè els plats toquin els flancs el més a prop possible del diàmetre de referència d.",
+  kMesura: "Nombre de dents que abraça el micròmetre de plats. S'escull el que té les zones de tangència més llargues: el tram de flanc que recorren els plats quan el micròmetre bascula, tocant sempre l'evolvent (entre d_Nf i el cap) als dos costats.",
   W: 'Cota sobre k dents (Wildhaber): W_k = m cos α [(k − 0,5) π + z inv α] + 2 x m sin α. Inclou l\'aprimament pel joc.',
   dTangencia: 'Diàmetre on els plats del micròmetre toquen els flancs: d = √(d_b² + W_k²).',
   a0: 'Distància entre centres sense desplaçament: a₀ = m (z₁ + z₂) / 2.',

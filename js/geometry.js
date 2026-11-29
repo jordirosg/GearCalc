@@ -499,23 +499,50 @@ export function cotaSobreDents(roda, k) {
 }
 
 /**
- * Nombre de dents de mesura k: el que fa que els plans de la cota toquin els flancs
- * el més a prop possible del diàmetre de referència d. Si pot, es queda dins el flanc
- * d'evolvent útil (entre el diàmetre de forma i el cap).
- * Retorna cotaSobreDents(roda, k) amb dinsFlanc (true si la tangència cau dins el flanc).
+ * Zona de tangència de la cota sobre k dents: tram de cada flanc que recorren els plans
+ * de mesura quan el micròmetre bascula sense deixar de ser tangent a les dues evolvents.
+ *
+ * Cada punt de l'evolvent té una longitud de generació L = √(R² − r_b²). En bascular, els dos
+ * contactes compleixen L₁ + L₂ = W_k i tots dos han de quedar dins l'evolvent útil [L_f, L_a]
+ * (del diàmetre de forma al cap). Cada contacte pot recórrer, doncs, W_k/2 ± h, amb
+ * h = min(W_k/2 − L_f, L_a − W_k/2). L'arc d'evolvent entre dos punts és (L₂² − L₁²) / (2 r_b):
+ * la zona fa W_k · h / r_b, igual als dos flancs.
+ *
+ * Retorna { marge, longitud, dMin, dMax }: marge = h (mm; negatiu si la tangència simètrica cau
+ * fora de l'evolvent útil), longitud = arc de la zona sobre cada flanc (mm), i els diàmetres
+ * on comença i acaba. Si no hi ha zona, longitud = 0 i dMin = dMax = NaN.
+ */
+export function zonaTangencia(roda, k) {
+  const rb = roda.db / 2;
+  const generacio = (R) => Math.sqrt(Math.max(0, R * R - rb * rb));
+  const Lf = generacio((roda.dNf ?? roda.db) / 2);
+  const La = generacio(roda.flanc ? roda.flanc.rCap : roda.da / 2);
+  const { W } = cotaSobreDents(roda, k);
+  const marge = Math.min(W / 2 - Lf, La - W / 2);
+  if (marge < 0) return { marge, longitud: 0, dMin: NaN, dMax: NaN };
+  return {
+    marge,
+    longitud: (W * marge) / rb,
+    dMin: 2 * Math.hypot(rb, W / 2 - marge),
+    dMax: 2 * Math.hypot(rb, W / 2 + marge),
+  };
+}
+
+/**
+ * Nombre de dents de mesura k: el que té les zones de tangència més llargues sobre els flancs
+ * (vegeu zonaTangencia). Si cap k no en té, el que s'acosta més a l'evolvent útil.
+ * Retorna cotaSobreDents(roda, k) amb zona (la de zonaTangencia) i dinsFlanc (true si la
+ * tangència cau dins l'evolvent útil).
  */
 export function cotaFabricacio(roda) {
-  const dMin = roda.dNf ?? roda.db;
-  const dMax = roda.flanc ? 2 * roda.flanc.rCap : roda.da;
   let millor = null;
   for (let k = 1; k < roda.z; k++) {
-    const c = cotaSobreDents(roda, k);
-    c.dinsFlanc = c.dTangencia >= dMin - 1e-9 && c.dTangencia <= dMax + 1e-9;
-    c.distancia = Math.abs(c.dTangencia - roda.d);
-    if (!millor || (c.dinsFlanc && !millor.dinsFlanc)
-      || (c.dinsFlanc === millor.dinsFlanc && c.distancia < millor.distancia)) millor = c;
+    const zona = zonaTangencia(roda, k);
+    if (!millor || zona.longitud > millor.zona.longitud
+      || (zona.longitud === millor.zona.longitud && zona.marge > millor.zona.marge)) {
+      millor = { ...cotaSobreDents(roda, k), zona, dinsFlanc: zona.marge >= 0 };
+    }
   }
-  delete millor.distancia;
   return millor;
 }
 

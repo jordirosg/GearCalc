@@ -226,7 +226,11 @@ export function avisosCapacitat({ b, d1, m, n1, Qv }) {
   const avisos = [];
   const avisar = (text) => avisos.push({ nivell: 'avis', text });
   if (b / d1 > 1.2 + tol) avisar(`Dent massa ampla pel diàmetre: b / d₁ = ${dec(b / d1, 3)} > 1,2.`);
-  if (b / m < 8 - tol || b / m > 20 + tol) avisar(`Amplada fora del marge recomanat: b / m = ${dec(b / m, 2)} (de 8 a 20).`);
+  // el límit que no es compleix, en mm i sense zeros finals
+  const limit = (k) => String(Number((k * m).toFixed(3))).replace('.', ',');
+  const avisarAmplada = (text) => avisar(`Amplada fora del marge recomanat: b / m = ${dec(b / m, 2)} (${text} mm).`);
+  if (b / m < 8 - tol) avisarAmplada(`b >= ${limit(8)}`);
+  else if (b / m > 20 + tol) avisarAmplada(`b <= ${limit(20)}`);
   const { v, vMax } = factorDinamic({ d1, n1, Qv });
   if (v > vMax) avisar(`Velocitat massa alta per a Q_v = ${Qv}: ${dec(v, 1)} m/s (màxim ${dec(vMax, 1)} m/s). K_v no és fiable.`);
   return avisos;

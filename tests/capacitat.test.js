@@ -293,6 +293,11 @@ test('avisos de b/d₁, b/m i velocitat', () => {
   assert.deepEqual(textos({ b: 17 }), ['b / m']);
   assert.deepEqual(textos({ b: 46 }), ['b / d₁', 'b / m']);
   assert.deepEqual(textos({ n1: 25000 }), ['Velocitat']);
+  // el missatge dona l'amplada límit en mm
+  const text = (canvis) => avisosCapacitat({ ...base, d1: 100, ...canvis })[0].text;
+  assert.equal(text({ b: 10 }), 'Amplada fora del marge recomanat: b / m = 4,44 (b >= 18 mm).');
+  assert.equal(text({ b: 46 }), 'Amplada fora del marge recomanat: b / m = 20,44 (b <= 45 mm).');
+  assert.match(text({ b: 1, m: 0.3 }), /\(b >= 2,4 mm\)/);
 });
 
 test('verificació: geometria i Y_F · Y_S del cas de prova', () => {

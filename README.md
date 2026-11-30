@@ -45,7 +45,8 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
   Els materials típics (`MATERIALS`, a `js/capacitat.js`) són orientatius: ISO 6336-5, qualitat MQ.
   Els valors per defecte de n₁ i de la vida són per a un canvi de marxes de motocicleta: 2000 rpm
   (motor a 6000 rpm i reducció primària de 3) i 1000 h (100 000 km a 100 km/h de mitjana).
-  El material per defecte és el cementat (SCM415H). L'ús de la marxa és el 100 % mentre no se n'entri cap altre.
+  El material per defecte és el cementat (SCM415H) i K_A = 1,5. L'ús de la marxa és el 100 % mentre no se n'entri cap altre.
+  Els camps, els títols i les taules del bloc tenen tooltips (`AJUDA_CAMPS`, `AJUDA_TITOLS` i `AJUDA_CAPCALERES` a `js/ui.js`).
   - **Flexió** (`capacitatFlexio`, ISO 6336-3, mètode B, sense Y_ε): σ_FP = σ_Flim · Y_ST · Y_N / S_Fmin
     i F_t = σ_FP · b · m / (Y_F · Y_S · K_A · K_v · K_Fβ · K_Fα) per a cada roda. Fins a 3·10⁶ cicles,
     Y_N depèn del tipus d'acer (també a Equi.Res.).

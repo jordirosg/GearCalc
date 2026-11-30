@@ -42,7 +42,7 @@ test('flexió: valors per defecte i validació', () => {
 test('capacitat: valors per defecte i validació', () => {
   const defecte = configPerDefecte().capacitat;
   for (const [k, v] of Object.entries(defecte)) assert.ok(capacitatValid(k, v), k);
-  assert.deepEqual([defecte.b1, defecte.b2, defecte.KA, defecte.Kbeta, defecte.Kalpha], [null, null, 1.25, 1.3, 1]);
+  assert.deepEqual([defecte.b1, defecte.b2, defecte.KA, defecte.Kbeta, defecte.Kalpha], [null, null, 1.5, 1.3, 1]);
   assert.deepEqual([defecte.SHmin, defecte.SFmin, defecte.Qv, defecte.T1], [1, 1.4, 8, null]);
   assert.equal(defecte.hores, 100000 / 100); // 100 000 km a 100 km/h
   assert.deepEqual([defecte.material1, defecte.material2, defecte.us], ['cementat', 'cementat', 100]);

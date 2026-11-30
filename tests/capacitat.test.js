@@ -207,7 +207,7 @@ function dadesParella(material, canvis = {}) {
   const { sigmaHlim, sigmaFlim, tipusAcer } = MATERIALS[material];
   const { flexio, capacitat } = configPerDefecte();
   return {
-    ...flexio, ...capacitat, b1: 25, n1: 1500, hores: 10000,
+    ...flexio, ...capacitat, b1: 25, n1: 1500, hores: 10000, KA: 1.25,
     sigmaFlim1: sigmaFlim, sigmaFlim2: sigmaFlim, sigmaHlim1: sigmaHlim, sigmaHlim2: sigmaHlim,
     tipusAcer1: tipusAcer, tipusAcer2: tipusAcer, ...canvis,
   };

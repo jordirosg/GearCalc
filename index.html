@@ -106,15 +106,15 @@
       <details id="bloc-capacitat" class="plegable" open>
         <summary><h2>Capacitat de càrrega</h2></summary>
         <div class="graella">
-          <label>Amplada b₁ (mm)<input id="cap-b1" type="number" min="0" step="any" inputmode="decimal" placeholder="obligatòria" title="Amplada de dent del pinyó"></label>
-          <label>Amplada b₂ (mm)<input id="cap-b2" type="number" min="0" step="any" inputmode="decimal" placeholder="= b₁" title="Amplada de dent de la roda. Buida: igual que b₁. Es calcula amb b = min(b₁, b₂)"></label>
-          <label>Velocitat n₁ (rpm)<input id="cap-n1" type="number" min="0" step="any" inputmode="decimal" title="Velocitat del pinyó. Per defecte, 2000 rpm: motor a 6000 rpm i reducció primària de 3"></label>
-          <label>Vida (hores)<input id="cap-hores" type="number" min="0" step="any" inputmode="decimal" title="Per defecte, 1000 h: 100 000 km a 100 km/h de mitjana (tota la vida, amb totes les marxes)"></label>
-          <label class="ample">Ús de la marxa (% de les hores)<input id="cap-us" type="number" min="0" max="100" step="any" inputmode="decimal" title="Part de la vida en què aquesta parella transmet la potència. N₁ = 60 · n₁ · h · % / 100; N₂ = N₁ · z₁ / z₂"></label>
+          <label>Amplada b₁ (mm)<input id="cap-b1" type="number" min="0" step="any" inputmode="decimal" placeholder="obligatòria"></label>
+          <label>Amplada b₂ (mm)<input id="cap-b2" type="number" min="0" step="any" inputmode="decimal" placeholder="= b₁"></label>
+          <label>Velocitat n₁ (rpm)<input id="cap-n1" type="number" min="0" step="any" inputmode="decimal"></label>
+          <label>Vida (hores)<input id="cap-hores" type="number" min="0" step="any" inputmode="decimal"></label>
+          <label class="ample">Ús de la marxa (% de les hores)<input id="cap-us" type="number" min="0" max="100" step="any" inputmode="decimal"></label>
         </div>
         <div class="graella">
           <div class="columna">
-            <h3 class="pinyo">Pinyó</h3>
+            <h3 class="pinyo" data-titol="pinyo">Pinyó</h3>
             <label>Material
               <select id="cap-material1">
                 <option value="bonificat">Bonificat</option>
@@ -124,7 +124,7 @@
               </select>
             </label>
             <label>σ_Hlim (MPa)<input id="cap-sigmaHlim1" type="number" min="0" step="any" inputmode="decimal" placeholder="obligatori"></label>
-            <label>σ_Flim (MPa)<input id="cap-sigmaFlim1" type="number" min="0" step="any" inputmode="decimal" title="Tensió límit nominal, sense Y_ST"></label>
+            <label>σ_Flim (MPa)<input id="cap-sigmaFlim1" type="number" min="0" step="any" inputmode="decimal"></label>
             <label data-manual="1" hidden>Corbes de vida
               <select id="cap-tipusAcer1">
                 <option value="bonificat">Acer bonificat</option>
@@ -136,7 +136,7 @@
             <label data-manual="1" hidden>Coef. de Poisson ν<input id="cap-nu1" type="number" min="0" step="any" inputmode="decimal"></label>
           </div>
           <div class="columna">
-            <h3 class="roda">Roda</h3>
+            <h3 class="roda" data-titol="roda">Roda</h3>
             <label>Material
               <select id="cap-material2">
                 <option value="bonificat">Bonificat</option>
@@ -146,7 +146,7 @@
               </select>
             </label>
             <label>σ_Hlim (MPa)<input id="cap-sigmaHlim2" type="number" min="0" step="any" inputmode="decimal" placeholder="obligatori"></label>
-            <label>σ_Flim (MPa)<input id="cap-sigmaFlim2" type="number" min="0" step="any" inputmode="decimal" title="Tensió límit nominal, sense Y_ST"></label>
+            <label>σ_Flim (MPa)<input id="cap-sigmaFlim2" type="number" min="0" step="any" inputmode="decimal"></label>
             <label data-manual="2" hidden>Corbes de vida
               <select id="cap-tipusAcer2">
                 <option value="bonificat">Acer bonificat</option>
@@ -159,24 +159,24 @@
           </div>
         </div>
         <p class="nota">Valors orientatius (ISO 6336-5, qualitat MQ; bonificat: 270 HV; cementat: 58–64 HRC a la superfície i nucli ≥ 25 HRC). Si en canvies un, el material passa a Manual.</p>
-        <h3>Factors i seguretat</h3>
+        <h3 data-titol="factors">Factors i seguretat</h3>
         <div class="graella">
           <label>Aplicació K_A<input id="cap-KA" type="number" min="1" step="any" inputmode="decimal"></label>
-          <label>Qualitat Q_v (AGMA)<input id="cap-Qv" type="number" min="5" max="11" step="1" inputmode="numeric" title="De 5 a 11; com més alt, més precís. Per al factor dinàmic K_v"></label>
-          <label>K_Hβ = K_Fβ<input id="cap-Kbeta" type="number" min="1" step="any" inputmode="decimal" title="Repartiment de la càrrega al llarg de l'amplada"></label>
-          <label>K_Hα = K_Fα<input id="cap-Kalpha" type="number" min="1" step="any" inputmode="decimal" title="Repartiment de la càrrega entre dents"></label>
+          <label>Qualitat Q_v (AGMA)<input id="cap-Qv" type="number" min="5" max="11" step="1" inputmode="numeric"></label>
+          <label>K_Hβ = K_Fβ<input id="cap-Kbeta" type="number" min="1" step="any" inputmode="decimal"></label>
+          <label>K_Hα = K_Fα<input id="cap-Kalpha" type="number" min="1" step="any" inputmode="decimal"></label>
           <label>S_Hmin (pitting)<input id="cap-SHmin" type="number" min="0" step="any" inputmode="decimal"></label>
           <label>S_Fmin (flexió)<input id="cap-SFmin" type="number" min="0" step="any" inputmode="decimal"></label>
         </div>
         <p class="nota" id="nota-capacitat" role="status"></p>
         <ul id="avisos-capacitat" class="avisos"></ul>
         <div id="resultats-capacitat" hidden>
-          <h3>Parell i potència admissibles</h3>
+          <h3 data-titol="admissibles">Parell i potència admissibles</h3>
           <table class="taula" id="taula-limitacions"></table>
           <table class="taula" id="taula-capacitat"></table>
         </div>
-        <h3>Comprovació d'un parell</h3>
-        <label>Parell al pinyó T₁ (N·m)<input id="cap-T1" type="number" min="0" step="any" inputmode="decimal" placeholder="opcional" title="Parell nominal, sense K_A"></label>
+        <h3 data-titol="comprovacio">Comprovació d'un parell</h3>
+        <label>Parell al pinyó T₁ (N·m)<input id="cap-T1" type="number" min="0" step="any" inputmode="decimal" placeholder="opcional"></label>
         <table class="taula taula-seguretat" id="taula-seguretat"></table>
         <p class="nota" id="nota-seguretat" role="status"></p>
       </details>

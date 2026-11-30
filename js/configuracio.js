@@ -59,7 +59,7 @@ export const CONFIG_PER_DEFECTE = Object.freeze({
     b1: null, b2: null, n1: 2000, hores: 1000, us: 100,
     material1: 'cementat', tipusAcer1: 'cementat', sigmaHlim1: 1500, E1: 206000, nu1: 0.3,
     material2: 'cementat', tipusAcer2: 'cementat', sigmaHlim2: 1500, E2: 206000, nu2: 0.3,
-    KA: 1.25, Kbeta: 1.3, Kalpha: 1, SHmin: 1, SFmin: 1.4, Qv: 8, T1: null,
+    KA: 1.5, Kbeta: 1.3, Kalpha: 1, SHmin: 1, SFmin: 1.4, Qv: 8, T1: null,
   }),
   tema: 'sistema',
   colors: Object.freeze({ clar: Object.freeze({}), fosc: Object.freeze({}) }), // només els canvis

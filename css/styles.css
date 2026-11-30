@@ -330,6 +330,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
   pointer-events: none;
 }
 .etiqueta:focus { color: var(--accent); }
+/* capacitat de càrrega: hi ha etiquetes a la dreta; el tooltip ocupa l'amplada del bloc, sota el text */
+#bloc-capacitat { position: relative; }
+#bloc-capacitat .etiqueta { position: static; }
+#bloc-capacitat .etiqueta::after { left: 0; right: 0; top: auto; width: auto; margin-top: 24px; }
+label > .etiqueta { align-self: flex-start; }
 .taula .roda { color: var(--roda); }
 
 .grafic { position: relative; height: 220px; }

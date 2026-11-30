@@ -381,6 +381,49 @@ const AJUDA = {
   sa: "Gruix de la dent al cap (sobre d_a). Hi ha avís si és més petit que el mínim de Configuració (Fatiga i gruix al cap); si s'anul·la, la dent és punxeguda.",
 };
 
+// ajuda dels camps de la capacitat de càrrega: per clau, o sense l'1 o el 2 final si és igual a les dues rodes
+const AJUDA_CAMPS = {
+  b1: 'Amplada de dent del pinyó. Es calcula amb la més petita de les dues: b = min(b₁, b₂). Hi ha avís si b és fora de 8–15 mm o si b / d₁ > 1,2.',
+  b2: 'Amplada de dent de la roda. Si es deixa buida, és igual que b₁. Es calcula amb b = min(b₁, b₂).',
+  n1: "Velocitat de gir del pinyó. Intervé en els cicles, el factor dinàmic K_v i la potència. Per defecte, 2000 rpm: motor a 6000 rpm i reducció primària de 3.",
+  hores: 'Vida de tot el canvi, sumant totes les marxes. Per defecte, 1000 h: 100 000 km a 100 km/h de mitjana.',
+  us: "Part de les hores en què aquesta marxa transmet la potència. Redueix els cicles: N₁ = 60 · n₁ · h · % / 100. Amb el 100 %, la marxa treballa tota la vida (el cas més desfavorable).",
+  material: 'Omple σ_Hlim, σ_Flim i les corbes de vida amb valors típics. Amb Manual es poden triar també les corbes de vida, E i ν.',
+  sigmaHlim: "Resistència a la pressió de contacte (pitting) del material. Depèn sobretot de la duresa superficial. El parell que admet el pitting varia amb el seu quadrat: un 10 % menys de σ_Hlim el redueix un 19 %.",
+  sigmaFlim: 'Resistència a la flexió del peu de la dent. És la tensió límit nominal: el càlcul ja la multiplica per Y_ST = 2. També intervé en Equi.Res.',
+  tipusAcer: "Tipus d'acer de les corbes de vida Y_N (flexió) i Z_N (pitting): com més cicles, menys resistència. Totes són d'acer; amb altres materials, el resultat només és orientatiu.",
+  E: "Mòdul elàstic. Amb ν dona el factor Z_E de la pressió de contacte. Acer: 206 000 MPa.",
+  nu: 'Coeficient de Poisson. Amb E dona el factor Z_E de la pressió de contacte. Acer: 0,3.',
+  KA: "Factor d'aplicació: sobrecàrregues que venen de fora de l'engranatge (motor, acceleracions, cops de la transmissió). El parell admissible hi és inversament proporcional. Si el parell que es compara ja les inclou, ha de ser 1.",
+  Qv: 'Qualitat del dentat segons l\'AGMA, de 5 a 11: com més alta, més precisió i menys K_v. No és la classe de la ISO 1328, on el número més baix és el més precís.',
+  Kbeta: "Repartiment desigual de la càrrega al llarg de l'amplada de la dent (flexió dels eixos, desalineacions). 1 = uniforme. El mateix valor per al pitting (K_Hβ) i la flexió (K_Fβ).",
+  Kalpha: "Repartiment desigual de la càrrega entre les parelles de dents en contacte (errors de pas). 1 = ideal. El mateix valor per al pitting (K_Hα) i la flexió (K_Fα).",
+  SHmin: "Coeficient de seguretat mínim a pitting, respecte de la pressió de contacte. El parell que admet el pitting varia amb 1 / S_Hmin².",
+  SFmin: 'Coeficient de seguretat mínim a flexió. El parell que admet la flexió varia amb 1 / S_Fmin. Sol ser més alt que S_Hmin, perquè trencar una dent és més greu que el pitting.',
+  T1: "Parell nominal a l'eix del pinyó que es vol comprovar, sense K_A (el càlcul ja l'aplica). Si ve del motor, cal multiplicar-lo per la reducció primària. És opcional.",
+};
+
+// ajuda dels títols de la capacitat de càrrega (atribut data-titol)
+const AJUDA_TITOLS = {
+  pinyo: 'Engranatge de dalt del dibuix (z₁). És el motor: n₁ i T₁ són els seus, encara que tingui més dents que la roda.',
+  roda: 'Engranatge de baix del dibuix (z₂). És el conduït.',
+  factors: "Els factors K augmenten la càrrega de càlcul i els coeficients S_Hmin i S_Fmin en limiten l'admissible: com més alts, menys parell admissible.",
+  admissibles: 'El parell més petit dels que admeten la flexió de cada roda i el pitting, i la potència que li correspon a la velocitat n₁.',
+  comprovacio: "Càlcul invers: a partir d'un parell T₁, dona els coeficients de seguretat a flexió i a pitting.",
+};
+
+const AJUDA_CAPCALERES = {
+  limitacio: 'Les tres maneres de fallar que es comproven. «Mana» marca la que fixa el parell admissible; en poden manar dues si empaten.',
+  Ft: 'Força tangencial nominal admissible, sobre el diàmetre de referència.',
+  T1: 'Parell nominal admissible al pinyó amb aquesta limitació: T₁ = F_t · d₁ / 2000.',
+  seguretat: 'Resistència dividida per la tensió que provoca el parell entrat, amb tots els factors K aplicats.',
+  obtingut: 'Coeficient amb el parell entrat. En vermell (✗) si no arriba al mínim.',
+  minim: 'S_Fmin per a la flexió i S_Hmin per al pitting (Factors i seguretat).',
+  b: "Amplada amb què es calcula: la més petita de b₁ i b₂.",
+  N1: 'Cicles de càrrega de cada dent del pinyó: N₁ = 60 · n₁ · h · % / 100.',
+  N2: 'Cicles de càrrega de cada dent de la roda: N₂ = N₁ · z₁ / z₂.',
+};
+
 const escapar = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /** Etiqueta de fila amb tooltip: hover en ordinador, toc (focus) en mòbil. */
@@ -530,7 +573,9 @@ function pintarResultatsCapacitat(capacitat) {
     flexio2: ['Flexió de la roda', AJUDA.flexioRoda],
     pitting: [`Pitting (${capacitat.rodaPitting === 0 ? 'pinyó' : 'roda'})`, AJUDA.pitting],
   };
-  $('taula-limitacions').innerHTML = `<thead><tr><th>Limitació</th><th>F_t (N)</th><th>T₁ (N·m)</th><th></th></tr></thead><tbody>${
+  const th = (nom, ajuda) => `<th>${etiqueta(nom, ajuda)}</th>`;
+  const { limitacio, Ft: ajudaFt, T1: ajudaT1, seguretat, obtingut, minim } = AJUDA_CAPCALERES;
+  $('taula-limitacions').innerHTML = `<thead><tr>${th('Limitació', limitacio)}${th('F_t (N)', ajudaFt)}${th('T₁ (N·m)', ajudaT1)}<th></th></tr></thead><tbody>${
     htmlFiles(capacitat.limitacions.map(({ clau, Ft, T1: T, mana }) => [
       noms[clau][0], [fSig(Ft), fSig(T), mana ? '◀ mana' : ''], noms[clau][1], mana ? 'mana' : '',
     ]))}</tbody>`;
@@ -550,7 +595,7 @@ function pintarResultatsCapacitat(capacitat) {
   ];
   const coeficients = coeficientsSeguretat(capacitat, T1, config.capacitat);
   const compleix = coeficients.map((S, i) => S >= minims[i] * (1 - 1e-9));
-  taulaSeguretat.innerHTML = `<thead><tr><th>Seguretat</th><th>Obtingut</th><th>Mínim</th><th></th></tr></thead><tbody>${
+  taulaSeguretat.innerHTML = `<thead><tr>${th('Seguretat', seguretat)}${th('Obtingut', obtingut)}${th('Mínim', minim)}<th></th></tr></thead><tbody>${
     htmlFiles(coeficients.map((S, i) => [
       etiquetes[i][0], [f3(S), f3(minims[i]), compleix[i] ? '✓' : '✗'], etiquetes[i][1], compleix[i] ? '' : 'insuficient',
     ]))}</tbody>`;
@@ -581,13 +626,13 @@ function pintarCapacitat() {
   const capacitat = capacitatParella(parella, { ...config.flexio, ...config.capacitat });
   const noAplicable = !capacitat && !falten.length;
   nota.classList.toggle('error', noAplicable);
-  nota.textContent = [
-    ...(b === null ? [] : [`b = ${f3(b)} mm`]),
-    `N₁ = ${milions(N1)} milions de cicles`,
-    `N₂ = ${milions(N2)} milions`,
+  nota.innerHTML = `<span>${[
+    ...(b === null ? [] : [`${etiqueta('b', AJUDA_CAPCALERES.b)} = ${f3(b)} mm`]),
+    `${etiqueta('N₁', AJUDA_CAPCALERES.N1)} = ${milions(N1)} milions de cicles`,
+    `${etiqueta('N₂', AJUDA_CAPCALERES.N2)} = ${milions(N2)} milions`,
     ...(falten.length ? [`Falta: ${falten.join(', ')}`] : []),
-    ...(noAplicable ? ["Sense resultat: cal una parella sense errors (vegeu Avisos) i 1 < ε_α < 2"] : []),
-  ].join(' · ');
+    ...(noAplicable ? [escapar('Sense resultat: cal una parella sense errors (vegeu Avisos) i 1 < ε_α < 2')] : []),
+  ].join(' · ')}</span>`;
   if (b !== null) {
     const avisos = avisosCapacitat({ b, d1: parella.rodes[0].d, n1, Qv });
     for (const a of avisos) llistaAvisos.append(elementAvis(a));
@@ -637,6 +682,23 @@ for (const [k, el] of Object.entries(capEntrades)) {
   });
 }
 omplirCapacitat();
+
+// tooltips de les etiquetes dels camps i dels títols
+for (const [k, el] of Object.entries(capEntrades)) {
+  const text = el.labels[0].firstChild;
+  const nom = text.textContent.trim();
+  el.setAttribute('aria-label', nom); // sense el text de l'ajuda
+  const plantilla = document.createElement('template');
+  plantilla.innerHTML = etiqueta(nom, AJUDA_CAMPS[k] ?? AJUDA_CAMPS[k.slice(0, -1)]);
+  text.replaceWith(plantilla.content);
+}
+for (const el of document.querySelectorAll('#bloc-capacitat [data-titol]')) {
+  el.innerHTML = etiqueta(el.textContent, AJUDA_TITOLS[el.dataset.titol]);
+}
+$('bloc-capacitat').addEventListener('click', (ev) => {
+  // en tocar l'etiqueta d'un camp, el focus no ha de passar al camp: tancaria el tooltip
+  if (ev.target.closest('label .etiqueta')) ev.preventDefault();
+});
 
 // ---------------------------------------------------------------- calaix
 // blocs plegables; l'estat es recorda en aquest navegador

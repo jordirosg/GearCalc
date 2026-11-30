@@ -2,6 +2,7 @@
 // Funcions pures (sense DOM) per poder-les provar; la interfície és a ui.js.
 
 import { PERFILS } from './geometry.js';
+import { MATERIALS, TIPUS_ACER } from './capacitat.js';
 
 export const CLAU_CONFIG = 'gearcalc.config';
 
@@ -46,8 +47,16 @@ export const CORBES_YN = Object.freeze(['limitat', 'durabilitat', 'cap']);
 
 export const CONFIG_PER_DEFECTE = Object.freeze({
   valors: Object.freeze({ z1: 17, z2: 40, m: 2, a: 58, perfil: 'A', joc: 0.15 }),
-  // material i fatiga: σ_Flim (MPa), milions de cicles de la roda, corba Y_N i s_a mínim (× m)
-  flexio: Object.freeze({ sigmaFlim1: 300, sigmaFlim2: 300, milionsN2: 100, corbaYN: 'limitat', saMin: 0.3 }),
+  // σ_Flim (MPa; s'entra al bloc Capacitat de càrrega), corba Y_N i s_a mínim (× m)
+  flexio: Object.freeze({ sigmaFlim1: 300, sigmaFlim2: 300, corbaYN: 'limitat', saMin: 0.3 }),
+  // capacitat de càrrega. b1, b2 i σ_Hlim poden ser null (sense entrar; sense b2, b2 = b1).
+  // material: clau de MATERIALS o 'manual'. Kbeta = K_Hβ = K_Fβ; Kalpha = K_Hα = K_Fα
+  capacitat: Object.freeze({
+    b1: null, b2: null, n1: 1500, hores: 10000,
+    material1: 'bonificat', tipusAcer1: 'bonificat', sigmaHlim1: 730, E1: 206000, nu1: 0.3,
+    material2: 'bonificat', tipusAcer2: 'bonificat', sigmaHlim2: 730, E2: 206000, nu2: 0.3,
+    KA: 1.25, Kbeta: 1.3, Kalpha: 1, SHmin: 1, SFmin: 1.4, Qv: 8,
+  }),
   tema: 'sistema',
   colors: Object.freeze({ clar: Object.freeze({}), fosc: Object.freeze({}) }), // només els canvis
 });
@@ -59,15 +68,43 @@ export function configPerDefecte() {
   return {
     valors: { ...CONFIG_PER_DEFECTE.valors },
     flexio: { ...CONFIG_PER_DEFECTE.flexio },
+    capacitat: { ...CONFIG_PER_DEFECTE.capacitat },
     tema: CONFIG_PER_DEFECTE.tema,
     colors: { clar: {}, fosc: {} },
   };
 }
 
-/** Indica si v és un valor correcte del paràmetre k de material i fatiga. */
+/** Indica si v és un valor correcte del paràmetre k de flexio. */
 export function flexioValid(k, v) {
   if (k === 'corbaYN') return CORBES_YN.includes(v);
   return Number.isFinite(v) && (k === 'saMin' ? v >= 0 : v > 0);
+}
+
+/** Paràmetres de capacitat que es poden deixar buits (null). */
+export const CAPACITAT_OPCIONAL = Object.freeze(['b1', 'b2', 'sigmaHlim1', 'sigmaHlim2']);
+
+/** Indica si v és un valor correcte del paràmetre k de capacitat. */
+export function capacitatValid(k, v) {
+  if (v === null) return CAPACITAT_OPCIONAL.includes(k);
+  if (/^material[12]$/.test(k)) return v === 'manual' || Object.keys(MATERIALS).includes(v);
+  if (/^tipusAcer[12]$/.test(k)) return TIPUS_ACER.includes(v);
+  if (!Number.isFinite(v)) return false;
+  if (/^nu[12]$/.test(k)) return v >= 0 && v < 0.5;
+  if (k === 'Qv') return Number.isInteger(v) && v >= 5 && v <= 11; // corbes de K_v de l'AGMA
+  if (['KA', 'Kbeta', 'Kalpha'].includes(k)) return v >= 1;
+  return v > 0;
+}
+
+/**
+ * Posa a la configuració el material d'una roda (i = 1 pinyó, 2 roda) i els seus valors.
+ * Amb 'manual' es conserven els valors que hi hagi.
+ */
+export function aplicarMaterial(config, i, material) {
+  config.capacitat[`material${i}`] = material;
+  if (material === 'manual') return;
+  const { sigmaFlim, ...valors } = MATERIALS[material];
+  config.flexio[`sigmaFlim${i}`] = sigmaFlim;
+  for (const [k, v] of Object.entries(valors)) config.capacitat[`${k}${i}`] = v;
 }
 
 /**
@@ -87,6 +124,20 @@ export function normalitzarConfig(brut) {
   if (Number.isFinite(v.joc) && v.joc >= 0) c.valors.joc = v.joc;
   const f = brut.flexio || {};
   for (const k of Object.keys(c.flexio)) if (flexioValid(k, f[k])) c.flexio[k] = f[k];
+  const cap = brut.capacitat || {};
+  for (const k of Object.keys(c.capacitat)) if (capacitatValid(k, cap[k])) c.capacitat[k] = cap[k];
+  for (const i of [1, 2]) {
+    const material = c.capacitat[`material${i}`];
+    if (!brut.capacitat && c.flexio[`sigmaFlim${i}`] !== MATERIALS[material].sigmaFlim) {
+      // configuració anterior a la capacitat de càrrega, amb un σ_Flim propi: es conserva, amb
+      // la corba Y_N que s'aplicava (cementat). El σ_Hlim no se sap i s'ha d'entrar
+      Object.assign(c.capacitat, {
+        [`material${i}`]: 'manual', [`tipusAcer${i}`]: 'cementat', [`sigmaHlim${i}`]: null,
+      });
+    } else {
+      aplicarMaterial(c, i, material); // els valors d'un material típic surten de MATERIALS
+    }
+  }
   if (TEMES.includes(brut.tema)) c.tema = brut.tema;
   for (const t of ['clar', 'fosc']) {
     const col = (brut.colors && brut.colors[t]) || {};

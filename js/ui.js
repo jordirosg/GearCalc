@@ -7,8 +7,10 @@ import {
 } from './charts.js';
 import {
   CLAU_CONFIG, VARIABLE_CSS, normalitzarConfig, configPerDefecte, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut, flexioValid,
+  CAPACITAT_OPCIONAL, capacitatValid, aplicarMaterial,
 } from './configuracio.js';
 import { equilibriFlexio, corbesFlexio } from './flexio.js';
+import { ciclesVida, ampladaEfectiva } from './capacitat.js';
 import { crearPdf } from './pdf.js';
 import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixaGeneracio } from './generacio.js';
 
@@ -154,6 +156,7 @@ function recalcular({ encaixar = false, equilibrar = false } = {}) {
     $('avisos').innerHTML = '';
     $('avisos').append(elementAvis({ nivell: 'error', text: msg }));
   }
+  pintarCapacitat();
   $('btn-pdf').disabled = errorEntrades;
   dibuixar();
 }
@@ -169,9 +172,9 @@ function repartirEquilibri({ z1, z2, m, a, perfil, joc }) {
   } catch {
     return;
   }
-  const equilibri = equilibriFlexio(parametres, materialFlexio());
+  const equilibri = equilibriFlexio(parametres, materialFlexio({ z1, z2 }));
   if (equilibri) posarRelacioLog(Math.log2(equilibri.relacio));
-  else mostrarNotaRelacio("No hi ha cap repartiment d'igual resistència a flexió: es manté l'actual. Revisa la geometria i el material (Configuració).");
+  else mostrarNotaRelacio("No hi ha cap repartiment d'igual resistència a flexió: es manté l'actual. Revisa la geometria, i el material i la vida (Capacitat de càrrega).");
 }
 
 function mostrarEstatParella() {
@@ -299,14 +302,16 @@ function pintarFabricacio() {
   $('nota-fabricacio').hidden = !f.nota;
 }
 
-/** Material i fatiga de la configuració, en les unitats de flexio.js. */
-function materialFlexio() {
-  const { sigmaFlim1, sigmaFlim2, milionsN2, corbaYN } = config.flexio;
-  return { sigmaFlim1, sigmaFlim2, N2: milionsN2 * 1e6, corbaYN };
+/** Material i vida de la capacitat de càrrega, en les unitats de flexio.js. */
+function materialFlexio({ z1, z2 }) {
+  const { sigmaFlim1, sigmaFlim2, corbaYN } = config.flexio;
+  const { n1, hores } = config.capacitat;
+  const [, N2] = ciclesVida({ z1, z2, n1, hores });
+  return { sigmaFlim1, sigmaFlim2, N2, corbaYN };
 }
 
 function pintarFlexio() {
-  const dades = corbesFlexio(parella, materialFlexio(), config.flexio.saMin);
+  const dades = corbesFlexio(parella, materialFlexio(parella.entrada), config.flexio.saMin);
   actualitzarGraficFlexio(graficFlexio, dades);
   const { punts, equilibri, actual } = dades;
   $('nota-flexio').textContent = punts.length
@@ -349,7 +354,7 @@ const AJUDA = {
   s: 'Gruix de la dent, mesurat en arc, sobre el diàmetre de referència d.',
   sb: 'Gruix de la dent sobre la circumferència base. La seva relació entre pinyó i roda és la que fixa el lliscador s_b1 / s_b2.',
   sw: 'Gruix sobre el diàmetre primitiu de funcionament. Amb joc nul, s_w1 + s_w2 = pas de funcionament (π · d_w / z).',
-  sa: "Gruix de la dent al cap (sobre d_a). Hi ha avís si és més petit que el mínim de Configuració (Material i fatiga); si s'anul·la, la dent és punxeguda.",
+  sa: "Gruix de la dent al cap (sobre d_a). Hi ha avís si és més petit que el mínim de Configuració (Fatiga i gruix al cap); si s'anul·la, la dent és punxeguda.",
 };
 
 const escapar = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -377,7 +382,7 @@ function programarCalcul({ encaixar = false, equilibrar = false } = {}) {
     recalcular(op);
   });
 }
-// en canviar qualsevol dada (o el material, a Configuració), el repartiment per defecte és el d'igual resistència (Equi.Res.)
+// en canviar la geometria (i EQUILIBREN, a capacitat de càrrega), el repartiment per defecte és el d'igual resistència (Equi.Res.)
 for (const k of ['z1', 'z2', 'm']) {
   entrades[k].addEventListener('input', () => programarCalcul({ encaixar: true, equilibrar: true }));
 }
@@ -454,10 +459,106 @@ for (const [id, capa] of [['veure-primitives', 'primitives'], ['veure-base', 'ba
   });
 }
 
+// ---------------------------------------------------------------- capacitat de càrrega
+// σ_Flim és a config.flexio; la resta, a config.capacitat
+const capEntrades = Object.fromEntries(
+  [...Object.keys(config.capacitat), 'sigmaFlim1', 'sigmaFlim2'].map((k) => [k, $(`cap-${k}`)]),
+);
+const grupCapacitat = (k) => (k in config.flexio ? config.flexio : config.capacitat);
+// dades que canvien l'equilibri de flexió (a més del material)
+const EQUILIBREN = /^((sigmaFlim|tipusAcer)[12]|n1|hores)$/;
+
+function mostrarCampsManuals() {
+  for (const el of document.querySelectorAll('[data-manual]')) {
+    el.hidden = config.capacitat[`material${el.dataset.manual}`] !== 'manual';
+  }
+}
+
+/** Posa els valors de la configuració als camps indicats (per defecte, a tots els del bloc). */
+function omplirCapacitat(claus = Object.keys(capEntrades)) {
+  for (const k of claus) {
+    capEntrades[k].value = String(grupCapacitat(k)[k] ?? '');
+    capEntrades[k].classList.remove('invalid');
+  }
+  mostrarCampsManuals();
+}
+
+/** Sota les entrades: amplada efectiva, cicles i què falta o cal corregir. */
+function pintarCapacitat() {
+  const nota = $('nota-capacitat');
+  const invalid = Object.values(capEntrades).some((el) => el.classList.contains('invalid'));
+  nota.classList.toggle('error', invalid);
+  if (invalid || errorEntrades) {
+    nota.textContent = invalid ? 'Corregeix els camps marcats en vermell.' : 'Les dades de la parella no són vàlides.';
+    return;
+  }
+  const { b1, b2, n1, hores, sigmaHlim1, sigmaHlim2 } = config.capacitat;
+  const b = ampladaEfectiva(b1, b2);
+  const [N1, N2] = ciclesVida({ ...parella.entrada, n1, hores });
+  const milions = (N) => new Intl.NumberFormat('ca-ES', { maximumSignificantDigits: 4 }).format(N / 1e6);
+  const falten = [
+    [b1, 'b₁'], [sigmaHlim1, 'σ_Hlim del pinyó'], [sigmaHlim2, 'σ_Hlim de la roda'],
+  ].filter(([v]) => v === null).map(([, nom]) => nom);
+  nota.textContent = [
+    ...(b === null ? [] : [`b = ${f3(b)} mm`]),
+    `N₁ = ${milions(N1)} milions de cicles`,
+    `N₂ = ${milions(N2)} milions`,
+    ...(falten.length ? [`Falta: ${falten.join(', ')}`] : []),
+  ].join(' · ');
+}
+
+/** Valor d'un camp: text als desplegables; als números, null si és buit i es pot deixar buit, o NaN. */
+function llegirCapacitat(k, el) {
+  if (el.tagName === 'SELECT') return el.value;
+  const text = el.value.trim();
+  if (text !== '') return Number(text.replace(',', '.'));
+  // un número mal escrit també arriba com a text buit
+  return CAPACITAT_OPCIONAL.includes(k) && !el.validity.badInput ? null : NaN;
+}
+
+for (const [k, el] of Object.entries(capEntrades)) {
+  const i = k.slice(-1); // 1 = pinyó, 2 = roda (a les dades del material)
+  el.addEventListener('input', () => {
+    const v = llegirCapacitat(k, el);
+    if (k.startsWith('material')) {
+      aplicarMaterial(config, i, v);
+      desarConfig();
+      if (v === 'manual') { // els valors no canvien
+        mostrarCampsManuals();
+        return;
+      }
+      omplirCapacitat(['tipusAcer', 'sigmaHlim', 'sigmaFlim', 'E', 'nu'].map((n) => n + i));
+      programarCalcul({ equilibrar: true });
+      return;
+    }
+    const grup = grupCapacitat(k);
+    const valid = grup === config.flexio ? flexioValid(k, v) : capacitatValid(k, v);
+    const canvia = valid && grup[k] !== v;
+    el.classList.toggle('invalid', !valid);
+    if (canvia) {
+      grup[k] = v;
+      if (/^(sigma[HF]lim|tipusAcer|E|nu)[12]$/.test(k)) {
+        config.capacitat[`material${i}`] = 'manual';
+        capEntrades[`material${i}`].value = 'manual';
+        mostrarCampsManuals();
+      }
+      desarConfig();
+    }
+    if (canvia && EQUILIBREN.test(k)) programarCalcul({ equilibrar: true });
+    else pintarCapacitat();
+  });
+}
+omplirCapacitat();
+
 // ---------------------------------------------------------------- calaix
 // blocs plegables; l'estat es recorda en aquest navegador
 const CLAU_UI = 'gearcalc.ui';
-const BLOCS = { resultatsOberts: $('bloc-resultats'), fabricacioOberts: $('bloc-fabricacio'), graficsOberts: $('bloc-grafics') };
+const BLOCS = {
+  capacitatOberta: $('bloc-capacitat'),
+  resultatsOberts: $('bloc-resultats'),
+  fabricacioOberts: $('bloc-fabricacio'),
+  graficsOberts: $('bloc-grafics'),
+};
 try {
   const ui = JSON.parse(localStorage.getItem(CLAU_UI) || '{}');
   for (const [clau, bloc] of Object.entries(BLOCS)) if (ui[clau] === false) bloc.open = false;
@@ -518,7 +619,7 @@ function aplicarTema() {
 }
 
 const cfgValors = { z1: $('cfg-z1'), z2: $('cfg-z2'), m: $('cfg-m'), a: $('cfg-a'), joc: $('cfg-joc'), perfil: $('cfg-perfil') };
-const cfgFlexio = Object.fromEntries(Object.keys(config.flexio).map((k) => [k, $(`cfg-${k}`)]));
+const cfgFlexio = { corbaYN: $('cfg-corbaYN'), saMin: $('cfg-saMin') };
 
 /** Posa la configuració actual als controls de la pantalla de configuració. */
 function omplirConfig() {
@@ -609,7 +710,8 @@ $('btn-cfg-tot').addEventListener('click', () => {
   desarConfig();
   aplicarTema();
   omplirConfig();
-  programarCalcul({ equilibrar: true }); // el material pot haver canviat
+  omplirCapacitat();
+  programarCalcul({ equilibrar: true }); // el material i la vida poden haver canviat
 });
 
 // ---------------------------------------------------------------- dibuix

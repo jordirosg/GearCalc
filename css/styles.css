@@ -265,6 +265,12 @@ input[type="number"]:focus, select:focus { outline: 2px solid var(--accent); out
 input.invalid { border-color: var(--error); }
 
 .graella .ample { grid-column: 1 / -1; }
+.graella + .graella { margin-top: 10px; }
+.columna { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.columna [hidden] { display: none; }
+.calaix .columna h3 { margin: 4px 0 0; }
+.columna h3.pinyo { color: var(--pinyo); }
+.columna h3.roda { color: var(--roda); }
 
 .nota[hidden] { display: none; }
 .nota.error { color: var(--error); }

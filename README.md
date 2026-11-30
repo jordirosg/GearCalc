@@ -21,17 +21,23 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
     base (s_b1 = s_b2) o els desplaçaments (x₁ = x₂). El lliscador és d'arrossegament relatiu: no salta on es
     toca i avança la meitat del que es mou el dit (`SENSIBILITAT_RELACIO` a `js/ui.js`).
   - **Equi.Res.** dona els x₁ i x₂ que igualen els coeficients de seguretat a flexió (S_F1 = S_F2):
-    Y_F i Y_S segons la ISO 6336-3 (mètode B), i σ_Flim i factor de vida Y_N de cada roda segons
-    *Material i fatiga* de la configuració. Es calcula amb les dents tal com queden tallades (amb el joc).
+    Y_F i Y_S segons la ISO 6336-3 (mètode B), i σ_Flim i factor de vida Y_N de cada roda segons el
+    material i la vida de *Capacitat de càrrega*. Es calcula amb les dents tal com queden tallades (amb el joc).
     És el repartiment per defecte: s'aplica sol en obrir l'aplicació (si no hi ha equilibri,
-    s_b1 / s_b2 = 1) i en canviar z₁, z₂, m, a, el joc, el perfil o el material (també amb *usa a₀* i
-    *Aplica a Dades*). El gruix mínim s_a no hi influeix: en canviar-lo es manté s_b1 / s_b2.
+    s_b1 / s_b2 = 1) i en canviar z₁, z₂, m, a, el joc, el perfil, σ_Flim, el tipus d'acer, n₁, les
+    hores o la corba Y_N (també amb *usa a₀* i *Aplica a Dades*). El gruix mínim s_a i la resta de
+    *Capacitat de càrrega* no hi influeixen: en canviar-los es manté s_b1 / s_b2.
   - Escurçament de cap (k·m) perquè el joc de fons sigui sempre c_P.
   - **Joc entre flancs j_n** (camp *Joc* de Dades): l'eina s'apropa en tallar i la suma de
     desplaçaments baixa en j_n / (2 m sin α), repartida segons s_b1 / s_b2. Els diàmetres de cap
     surten dels desplaçaments de joc nul amb la mateixa s_b1 / s_b2. El dibuix gira la roda perquè toquin els flancs actius.
 - **Perfil de la dent generat per tall**: la cremallera ISO 53 rodola sobre la peça en brut i el
   perfil és la traça que hi deixa l'eina (evolvent, acord de peu i soscavament inclosos).
+- **Capacitat de càrrega** (bloc plegable; de moment, només les entrades): amplades b₁ i b₂
+  (b = min(b₁, b₂); sense b₂, b₂ = b₁), velocitat n₁, hores de vida (N₁ = 60 n₁ h, N₂ = N₁ z₁ / z₂),
+  material de cada roda (típic o manual: σ_Hlim, σ_Flim, corbes de vida, E i ν), K_A, K_Hβ = K_Fβ,
+  K_Hα = K_Fα, S_Hmin, S_Fmin i qualitat Q_v (AGMA, de 5 a 11). Les dades es desen al navegador.
+  Els materials típics (`MATERIALS`, a `js/capacitat.js`) són orientatius: ISO 6336-5, qualitat MQ.
 - **Resultats** (amb explicació de cada fila): diàmetres d, d_b, d_w, d_a, d_f, de forma i d'inici
   de contacte; gruixos s, s_b, s_w, s_a; grau de recobriment ε_α; joc de fons al peu de cada roda
   (separació entre el seu fons i el cap de la conjugada); lliscament específic als extrems del contacte.
@@ -89,9 +95,8 @@ Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'apli
 
 - **Valors per defecte**: z₁, z₂, m, a, perfil i joc de funcionament j_n (inicialment 0,150 mm).
   Els valors inicials es defineixen només a `CONFIG_PER_DEFECTE` (`js/configuracio.js`).
-- **Material i fatiga** (per a Equi.Res.): σ_Flim de pinyó i roda, milions de cicles de la roda N₂
-  (N₁ = N₂ z₂ / z₁), corba Y_N i gruix mínim al cap s_a, que també és el llindar de l'avís de gruix
-  al cap petit (inicialment 0,3 m).
+- **Fatiga i gruix al cap**: corba Y_N (per a Equi.Res.) i gruix mínim al cap s_a, el llindar de
+  l'avís de gruix al cap petit (inicialment 0,3 m).
 - **Tema**: sistema, clar o fosc.
 - **Colors** de perfil i farciment (amb opacitat) del pinyó, la roda i l'eina, i dels eixos i
   circumferències. Es desen per a cada tema.
@@ -128,6 +133,7 @@ css/styles.css        estils (temes clar i fosc)
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/flexio.js          equilibri de resistència a flexió (ISO 6336-3)
+js/capacitat.js       capacitat de càrrega (ISO 6336): materials, cicles i amplada efectiva
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfics d'equilibri de flexió i de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors

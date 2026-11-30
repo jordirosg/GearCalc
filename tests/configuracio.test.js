@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   configPerDefecte, normalitzarConfig, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut, COLORS_TEMA, flexioValid,
+  capacitatValid, aplicarMaterial,
 } from '../js/configuracio.js';
 
 test('configuració per defecte: joc 0,150 i valors inicials', () => {
@@ -26,16 +27,53 @@ test('normalitzar: descarta valors incorrectes i conserva els bons', () => {
   assert.equal(normalitzarConfig({ tema: 'rosa' }).tema, 'sistema');
 });
 
-test('material i fatiga: valors per defecte i validació', () => {
-  const defecte = { sigmaFlim1: 300, sigmaFlim2: 300, milionsN2: 100, corbaYN: 'limitat', saMin: 0.3 };
+test('flexió: valors per defecte i validació', () => {
+  const defecte = { sigmaFlim1: 300, sigmaFlim2: 300, corbaYN: 'limitat', saMin: 0.3 };
   assert.deepEqual(configPerDefecte().flexio, defecte);
   assert.deepEqual(normalitzarConfig({ valors: { z1: 20 } }).flexio, defecte); // configuració antiga
   const c = normalitzarConfig({
-    flexio: { sigmaFlim1: 430, sigmaFlim2: 0, milionsN2: '5', corbaYN: 'durabilitat', saMin: 0, altre: 1 },
+    flexio: { sigmaFlim1: 430, sigmaFlim2: 0, corbaYN: 'durabilitat', saMin: 0, altre: 1 },
   });
   assert.deepEqual(c.flexio, { ...defecte, sigmaFlim1: 430, corbaYN: 'durabilitat', saMin: 0 });
   assert.equal(flexioValid('corbaYN', 'x'), false);
   assert.equal(flexioValid('saMin', -0.1), false);
+});
+
+test('capacitat: valors per defecte i validació', () => {
+  const defecte = configPerDefecte().capacitat;
+  for (const [k, v] of Object.entries(defecte)) assert.ok(capacitatValid(k, v), k);
+  assert.deepEqual([defecte.b1, defecte.b2, defecte.KA, defecte.Kbeta, defecte.Kalpha], [null, null, 1.25, 1.3, 1]);
+  assert.deepEqual([defecte.SHmin, defecte.SFmin, defecte.Qv], [1, 1.4, 8]);
+  const incorrectes = [
+    ['b1', 0], ['b1', undefined], ['n1', null], ['hores', -1], ['KA', 0.9], ['Qv', 12], ['Qv', 7.5],
+    ['nu1', 0.5], ['E2', 0], ['material1', 'toString'], ['tipusAcer2', 'manual'], ['sigmaHlim1', '730'],
+  ];
+  for (const [k, v] of incorrectes) assert.equal(capacitatValid(k, v), false, `${k} = ${v}`);
+  const c = normalitzarConfig({ capacitat: { b1: 25, b2: null, n1: -5, Qv: 10, altre: 1 } });
+  assert.deepEqual(c.capacitat, { ...defecte, b1: 25, Qv: 10 });
+});
+
+test('capacitat: materials típics i manual', () => {
+  const desarILlegir = (c) => normalitzarConfig(JSON.parse(JSON.stringify(c)));
+  const c = configPerDefecte();
+  aplicarMaterial(c, 1, 'cementat');
+  assert.deepEqual([c.capacitat.sigmaHlim1, c.flexio.sigmaFlim1, c.capacitat.tipusAcer1], [1500, 425, 'cementat']);
+  assert.deepEqual([c.capacitat.sigmaHlim2, c.flexio.sigmaFlim2], [730, 300]); // la roda no canvia
+  assert.deepEqual(desarILlegir(c), c);
+
+  aplicarMaterial(c, 1, 'manual');
+  Object.assign(c.capacitat, { sigmaHlim1: 1400, E1: 200000 });
+  c.flexio.sigmaFlim1 = 410;
+  assert.deepEqual(desarILlegir(c), c);
+});
+
+test('capacitat: una configuració anterior conserva el seu σ_Flim', () => {
+  const c = normalitzarConfig({ flexio: { sigmaFlim1: 430, sigmaFlim2: 300, milionsN2: 5 } });
+  assert.deepEqual([c.flexio.sigmaFlim1, c.flexio.sigmaFlim2], [430, 300]);
+  const { material1, tipusAcer1, sigmaHlim1, material2, sigmaHlim2 } = c.capacitat;
+  assert.deepEqual([material1, tipusAcer1, sigmaHlim1], ['manual', 'cementat', null]);
+  assert.deepEqual([material2, sigmaHlim2], ['bonificat', 730]);
+  assert.deepEqual(normalitzarConfig(JSON.parse(JSON.stringify(c))), c);
 });
 
 test('tema efectiu i colors amb canvis de l\'usuari', () => {

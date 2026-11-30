@@ -94,14 +94,20 @@ Botó **Models** de la pantalla principal. Obre una finestra per triar un model 
 les seves marxes; en tocar-la, z₁, z₂, m i a es copien a Dades i s'aplica Equi.Res. El joc i el perfil
 no canvien.
 
-Els models surten de `models.csv`, que es torna a llegir cada vegada que s'obre la finestra:
+Els models surten de `models.json` (UTF-8), que es torna a llegir cada vegada que s'obre la finestra:
 
-- Separat per punt i coma (`;`) i en UTF-8, amb decimals amb coma (`2,25`). També s'accepta separat per
-  comes, amb els decimals entre cometes (`"2,25"`).
-- Columnes `ref` (nom), `center` (a) i, per a cada marxa n, `gear{n}_pinion` (z₁), `gear{n}_wheel` (z₂)
-  i, just després, `module`. La resta de columnes no es fan servir.
-- Si falta el mòdul d'una marxa i les altres del model el tenen tot igual, es fa servir aquest (marcat
-  amb *). Les marxes incompletes no es poden triar.
+```json
+{ "id": 9, "grup": 2, "numero": 9, "nom": "Impala (5m)", "a": 43, "marxes": [
+  { "z1": 10, "z2": 26, "m": 2.25 },
+  { "z1": 13, "z2": 21, "m": 2.5 }
+] }
+```
+
+- Les marxes van en ordre, des de la primera. Els decimals s'escriuen amb punt i els números, sense cometes.
+- `id`, `grup` i `numero` només són informatius: l'aplicació no els fa servir.
+- Si hi ha cap error, la finestra indica a quin model i marxa és, i no es carrega cap model.
+- Amb a = 43 mm, el mòdul depèn de z₁ + z₂: 2 si sumen de 40 a 43, 2,25 de 36 a 38 i 2,5 de 32 a 34
+  (ho comproven els tests).
 
 ## PDF
 
@@ -172,13 +178,13 @@ js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/flexio.js          equilibri de resistència a flexió (ISO 6336-3)
 js/capacitat.js       capacitat de càrrega (ISO 6336): materials, flexió, pitting, parell i potència
-js/models.js          lectura dels models de motocicleta (models.csv)
+js/models.js          lectura i validació dels models de motocicleta (models.json)
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfics d'equilibri de flexió i de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors
 js/pdf.js             exportació a PDF
 js/vendor/            jsPDF 4.2.1 (MIT) i subconjunt de la font DejaVu Sans
-models.csv            models de motocicleta i les seves marxes
+models.json           models de motocicleta i les seves marxes
 manifest.webmanifest  manifest de la PWA
 sw.js                 service worker (funcionament sense connexió)
 icones/               icones de l'aplicació

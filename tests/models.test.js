@@ -1,56 +1,42 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { llegirCsv, llegirModels } from '../js/models.js';
+import { llegirModels } from '../js/models.js';
 
-const CAP = 'id,ref,center,gear1_pinion,gear1_wheel,module,gear2_pinion,gear2_wheel,module';
+const MODEL = { nom: 'P', a: 43, marxes: [{ z1: 10, z2: 26, m: 2.25 }, { z1: 13, z2: 21, m: 2.5 }] };
+const llegir = (...models) => llegirModels(JSON.stringify(models));
+const ambMarxa = (canvi) => ({ ...MODEL, marxes: [MODEL.marxes[0], { ...MODEL.marxes[1], ...canvi }] });
 
-test('CSV: cometes, comes, espais, línies buides i salts de línia', () => {
-  assert.deepEqual(llegirCsv('a, b ,"2,25"\r\n,,\r\n"di ""x""",,z'), [['a', 'b', '2,25'], ['di "x"', '', 'z']]);
-  assert.deepEqual(llegirCsv('a,b\nc,\n'), [['a', 'b'], ['c', '']]);
-  assert.deepEqual(llegirCsv(''), []);
-  assert.throws(() => llegirCsv('a,"sense tancar'), /CSV/);
+test('models: es llegeixen en el mateix ordre', () => {
+  assert.deepEqual(llegir(MODEL, { ...MODEL, nom: 'Q' }), [MODEL, { ...MODEL, nom: 'Q' }]);
 });
 
-test('CSV: separador ; amb decimals amb coma, amb cometes o sense', () => {
-  assert.deepEqual(llegirCsv('a;b;c\r\n2,25;"2,5";\r\n;;\r\n"x;y";;z'), [['a', 'b', 'c'], ['2,25', '2,5', ''], ['x;y', '', 'z']]);
-  const csv = `${CAP}\n1,P,43,10,26,"2,25",13,21,`;
-  const ambPuntIComa = `${CAP.replaceAll(',', ';')}\n1;P;43;10;26;2,25;13;21;`;
-  assert.deepEqual(llegirModels(ambPuntIComa), llegirModels(csv));
+test('models: error si el fitxer no és vàlid o és buit', () => {
+  assert.throws(() => llegirModels('ref;center\nP;43'), /JSON/);
+  for (const text of ['[]', '{}', 'null']) assert.throws(() => llegirModels(text), /cap model/);
 });
 
-test('models: coma decimal, marxes inexistents i mòdul deduït', () => {
-  const [p, q] = llegirModels(`${CAP}\n1,P ,43,10,26,"2,25",13,21, \n2,Q,41.5,12,70,1,,,1\n,,,,,,,,`);
-  assert.equal(p.nom, 'P');
-  assert.equal(p.a, 43);
-  assert.deepEqual(p.marxes, [
-    { marxa: 1, z1: 10, z2: 26, m: 2.25, mDeduit: false, completa: true },
-    { marxa: 2, z1: 13, z2: 21, m: 2.25, mDeduit: true, completa: true },
-  ]);
-  assert.equal(q.a, 41.5);
-  assert.equal(q.marxes.length, 1);
+test("models: l'error indica el model i la marxa", () => {
+  assert.throws(() => llegir(MODEL, { ...MODEL, nom: ' ' }), /model número 2/);
+  assert.throws(() => llegir(null), /model número 1/);
+  for (const a of [0, '43', undefined]) assert.throws(() => llegir({ ...MODEL, a }), /^Error: P: .*\(a\)/);
+  for (const marxes of [[], undefined]) assert.throws(() => llegir({ ...MODEL, marxes }), /P: no té cap marxa/);
+  for (const canvi of [{ z1: 4 }, { z1: 13.5 }, { z2: '21' }, { z2: undefined }, { m: 0 }, { m: '2,5' }, { m: undefined }]) {
+    assert.throws(() => llegir(ambMarxa(canvi)), /P, 2a marxa/, JSON.stringify(canvi));
+  }
+  assert.throws(() => llegir({ ...MODEL, marxes: [null] }), /P, 1a marxa/);
 });
 
-test('models: el mòdul només es dedueix si és únic, i es detecten les marxes incompletes', () => {
-  const [p] = llegirModels(`${CAP},gear3_pinion,gear3_wheel,module\n1,P,43,10,26,2,13,21,"2,25",17,19,`);
-  assert.deepEqual(p.marxes.map((g) => [g.m, g.completa]), [[2, true], [2.25, true], [null, false]]);
-  // sense z2 i mòdul incorrecte; sense a; z1 no enter
-  const [q, r, s] = llegirModels(`${CAP}\n1,Q,43,10,,2,13,21,x\n2,R,,10,26,2,,,\n3,S,43,10.5,26,2,,,`);
-  assert.deepEqual(q.marxes.map((g) => g.completa), [false, false]);
-  assert.equal(r.marxes[0].completa, false);
-  assert.equal(s.marxes[0].completa, false);
-});
-
-test('models: error si falten columnes', () => {
-  assert.throws(() => llegirModels(''), /columnes/);
-  assert.throws(() => llegirModels('ref;center;gear1_pinion\nP;43;10'), /columnes/);
-  assert.throws(() => llegirModels(CAP.replaceAll(',', '\t')), /columnes/);
-});
-
-test('models.csv: es llegeix i totes les marxes es poden copiar', () => {
-  const models = llegirModels(readFileSync(new URL('../models.csv', import.meta.url), 'utf8'));
-  assert.ok(models.length > 0);
-  for (const { nom, marxes } of models) {
-    for (const g of marxes) assert.ok(g.completa, `${nom}, marxa ${g.marxa}`);
+test('models.json: és vàlid, sense noms repetits, i amb a = 43 el mòdul correspon a la suma de dents', () => {
+  const models = llegirModels(readFileSync(new URL('../models.json', import.meta.url), 'utf8'));
+  assert.equal(new Set(models.map(({ nom }) => nom)).size, models.length);
+  const modul = (suma) => {
+    if (suma >= 40 && suma <= 43) return 2;
+    if (suma >= 36 && suma <= 38) return 2.25;
+    if (suma >= 32 && suma <= 34) return 2.5;
+    return null;
+  };
+  for (const { nom, marxes } of models.filter(({ a }) => a === 43)) {
+    marxes.forEach(({ z1, z2, m }, i) => assert.equal(m, modul(z1 + z2), `${nom}, ${i + 1}a marxa`));
   }
 });

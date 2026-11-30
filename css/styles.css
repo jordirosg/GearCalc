@@ -387,6 +387,5 @@ input[type="color"] { width: 40px; height: 30px; padding: 0 2px; border: 1px sol
 #capcalera-marxes { padding: 4px 10px; font-size: 13px; color: var(--text-suau); }
 #capcalera-marxes[hidden] { display: none; }
 button.fila-marxa { border-color: var(--vora); border-radius: 8px; background: var(--fons); color: var(--text); cursor: pointer; }
-button.fila-marxa:hover:enabled, button.fila-marxa:focus-visible { border-color: var(--accent); outline: 1px solid var(--accent); }
-button.fila-marxa:disabled { opacity: 0.5; cursor: default; }
+button.fila-marxa:hover, button.fila-marxa:focus-visible { border-color: var(--accent); outline: 1px solid var(--accent); }
 .boto-flotant:disabled { opacity: 0.5; cursor: progress; }

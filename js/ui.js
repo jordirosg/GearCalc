@@ -748,14 +748,14 @@ document.addEventListener('keydown', (ev) => {
 
 // ---------------------------------------------------------------- models de motocicleta
 const finestraModels = $('models');
-let models = []; // contingut de models.csv
+let models = []; // contingut de models.json
 
 function mostrarNotaModels(text, error = false) {
   $('nota-models').textContent = text;
   $('nota-models').classList.toggle('error', error);
 }
 
-/** Obre la finestra i torna a llegir models.csv, que pot haver canviat. */
+/** Obre la finestra i torna a llegir models.json, que pot haver canviat. */
 async function obrirModels() {
   if (finestraModels.open) return;
   finestraModels.showModal();
@@ -765,10 +765,9 @@ async function obrirModels() {
   }
   let error = '';
   try {
-    const resposta = await fetch('models.csv', { cache: 'no-cache' });
+    const resposta = await fetch('models.json', { cache: 'no-cache' });
     if (!resposta.ok) throw new Error(`error ${resposta.status}`);
     models = llegirModels(await resposta.text());
-    if (!models.length) error = 'El fitxer de models és buit.';
   } catch (err) {
     models = [];
     error = `No s'han pogut carregar els models: ${err.message || err}`;
@@ -782,15 +781,13 @@ async function obrirModels() {
 function pintarMarxes() {
   const model = models[$('model').value];
   const marxes = model ? model.marxes : [];
-  const valor = (v) => (v === null ? '—' : new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 3 }).format(v));
+  const valor = new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 3 }).format;
   $('capcalera-marxes').hidden = !model;
-  $('nota-modul').hidden = !marxes.some((g) => g.mDeduit);
-  $('marxes').replaceChildren(...marxes.map((g) => {
+  $('marxes').replaceChildren(...marxes.map((g, k) => {
     const boto = document.createElement('button');
     boto.type = 'button';
     boto.className = 'fila-marxa';
-    boto.disabled = !g.completa;
-    const textos = [`${g.marxa}a`, valor(g.z1), valor(g.z2), valor(g.m) + (g.mDeduit ? '*' : ''), valor(model.a)];
+    const textos = [`${k + 1}a`, ...[g.z1, g.z2, g.m, model.a].map((v) => valor(v))];
     boto.setAttribute('aria-label', `${textos[0]} marxa: z₁ ${textos[1]}, z₂ ${textos[2]}, mòdul ${textos[3]}, distància entre centres ${textos[4]}`);
     boto.append(...textos.map((text, i) => {
       const span = document.createElement('span');

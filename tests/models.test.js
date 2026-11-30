@@ -27,6 +27,20 @@ test("models: l'error indica el model i la marxa", () => {
   assert.throws(() => llegir({ ...MODEL, marxes: [null] }), /P, 1a marxa/);
 });
 
+test("models: el % d'ús (tpc) és opcional, i ha de ser més gran que 0 i com a màxim 100", () => {
+  for (const tpc of [0.5, 35, 100]) assert.equal(llegir(ambMarxa({ tpc }))[0].marxes[1].tpc, tpc);
+  assert.equal(llegir(MODEL)[0].marxes[1].tpc, undefined);
+  for (const tpc of [0, -5, 101, '35', null]) assert.throws(() => llegir(ambMarxa({ tpc })), /P, 2a marxa: tpc/, String(tpc));
+});
+
+test("models.json: els % d'ús de cada model sumen 100, o no n'hi ha cap", () => {
+  for (const { nom, marxes } of llegirModels(readFileSync(new URL('../models.json', import.meta.url), 'utf8'))) {
+    if (marxes.every(({ tpc }) => tpc === undefined)) continue;
+    const suma = marxes.reduce((s, { tpc }) => s + tpc, 0); // NaN si en falta algun
+    assert.ok(Math.abs(suma - 100) < 1e-9, `${nom}: ${suma}`);
+  }
+});
+
 test('models.json: és vàlid, sense noms repetits, i amb a = 43 el mòdul correspon a la suma de dents', () => {
   const models = llegirModels(readFileSync(new URL('../models.json', import.meta.url), 'utf8'));
   assert.equal(new Set(models.map(({ nom }) => nom)).size, models.length);

@@ -10,7 +10,7 @@ La disposicion en pantalla debe ser vertical (para su visualizacion en smartphon
 
 ## Estructura
 - index.html, css/styles.css, js/ (módulos ES: geometry.js, flexio.js, capacitat.js, models.js, ui.js, charts.js, generacio.js, configuracio.js, pdf.js)
-- models.json: modelos de motocicleta y sus marchas (botón Models); se lee cada vez que se abre la ventana. Con a = 43 mm, el módulo depende de z1 + z2: 2 si suman de 40 a 43, 2,25 de 36 a 38 y 2,5 de 32 a 34
+- models.json: modelos de motocicleta y sus marchas (botón Models); se lee cada vez que se abre la ventana. Con a = 43 mm, el módulo depende de z1 + z2: 2 si suman de 40 a 43, 2,25 de 36 a 38 y 2,5 de 32 a 34. tpc (opcional) es el % de uso de la marcha, que también se copia a Dades; los de un modelo suman 100
 - js/vendor/: jsPDF y fuente DejaVu (subconjunto) para el PDF
 - PWA: manifest.webmanifest, sw.js (al añadir ficheros, actualizar FITXERS y VERSIO), icones/
 - Gráficos con Chart.js (CDN); perfil del diente dibujado en <canvas> o SVG

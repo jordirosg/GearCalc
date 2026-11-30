@@ -383,8 +383,8 @@ input[type="color"] { width: 40px; height: 30px; padding: 0 2px; border: 1px sol
 .marxes { display: flex; flex-direction: column; gap: 6px; }
 .fila-marxa {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
   width: 100%;
   padding: 10px;
   border: 1px solid transparent;

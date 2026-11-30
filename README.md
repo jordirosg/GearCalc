@@ -91,19 +91,24 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 ## Models
 
 Botó **Models** de la pantalla principal. Obre una finestra per triar un model de motocicleta i una de
-les seves marxes; en tocar-la, z₁, z₂, m i a es copien a Dades i s'aplica Equi.Res. El joc i el perfil
-no canvien.
+les seves marxes; en tocar-la, z₁, z₂, m, a i el % d'ús de la marxa es copien a Dades i s'aplica
+Equi.Res. El joc, el perfil i la resta de dades de capacitat no canvien.
 
 Els models surten de `models.json` (UTF-8), que es torna a llegir cada vegada que s'obre la finestra:
 
 ```json
 { "id": 9, "grup": 2, "numero": 9, "nom": "Impala (5m)", "a": 43, "marxes": [
-  { "z1": 10, "z2": 26, "m": 2.25 },
-  { "z1": 13, "z2": 21, "m": 2.5 }
+  { "z1": 10, "z2": 26, "m": 2.25, "tpc": 5 },
+  { "z1": 13, "z2": 21, "m": 2.5, "tpc": 10 },
+  { "z1": 17, "z2": 19, "m": 2.25, "tpc": 20 },
+  { "z1": 18, "z2": 15, "m": 2.5, "tpc": 30 },
+  { "z1": 22, "z2": 15, "m": 2.25, "tpc": 35 }
 ] }
 ```
 
 - Les marxes van en ordre, des de la primera. Els decimals s'escriuen amb punt i els números, sense cometes.
+- `tpc` és el % d'ús de la marxa (més gran que 0 i com a màxim 100). Els d'un model han de sumar 100 (ho
+  comproven els tests). És opcional: si una marxa no en té, es manté el % que hi hagi a Dades.
 - `id`, `grup` i `numero` només són informatius: l'aplicació no els fa servir.
 - Si hi ha cap error, la finestra indica a quin model i marxa és, i no es carrega cap model.
 - Amb a = 43 mm, el mòdul depèn de z₁ + z₂: 2 si sumen de 40 a 43, 2,25 de 36 a 38 i 2,5 de 32 a 34

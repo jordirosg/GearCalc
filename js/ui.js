@@ -777,7 +777,7 @@ async function obrirModels() {
   const triat = $('model').selectedOptions[0]?.textContent; // es manté el model triat
   $('model').replaceChildren(...models.map(({ nom }, i) => new Option(nom, i, false, nom === triat)));
   pintarMarxes();
-  mostrarNotaModels(error || 'Toca una marxa per copiar-la a Dades. El joc i el perfil no canvien.', Boolean(error));
+  mostrarNotaModels(error || "Toca una marxa per copiar-la a Dades, amb el % d'ús. El joc i el perfil no canvien.", Boolean(error));
 }
 
 function pintarMarxes() {
@@ -789,8 +789,9 @@ function pintarMarxes() {
     const boto = document.createElement('button');
     boto.type = 'button';
     boto.className = 'fila-marxa';
-    const textos = [`${k + 1}a`, ...[g.z1, g.z2, g.m, model.a].map((v) => valor(v))];
-    boto.setAttribute('aria-label', `${textos[0]} marxa: z₁ ${textos[1]}, z₂ ${textos[2]}, mòdul ${textos[3]}, distància entre centres ${textos[4]}`);
+    const textos = [`${k + 1}a`, ...[g.z1, g.z2, g.m, model.a].map((v) => valor(v)), g.tpc === undefined ? '–' : valor(g.tpc)];
+    boto.setAttribute('aria-label', `${textos[0]} marxa: z₁ ${textos[1]}, z₂ ${textos[2]}, mòdul ${textos[3]}, distància entre centres ${textos[4]}, ${
+      g.tpc === undefined ? "sense % d'ús" : `ús ${textos[5]} %`}`);
     boto.append(...textos.map((text, i) => {
       const span = document.createElement('span');
       span.textContent = text;
@@ -802,9 +803,17 @@ function pintarMarxes() {
   }));
 }
 
-/** Posa z1, z2, m i a de la marxa a Dades (el joc i el perfil es mantenen) i obre el calaix. */
-function copiarMarxa({ a }, { z1, z2, m }) {
+/**
+ * Posa z1, z2, m, a i el % d'ús de la marxa a Dades (el joc i el perfil es mantenen) i obre el calaix.
+ * Si la marxa no té % d'ús, es manté el que hi hagi.
+ */
+function copiarMarxa({ a }, { z1, z2, m, tpc }) {
   for (const [k, v] of Object.entries({ z1, z2, m, a })) entrades[k].value = String(v);
+  if (tpc !== undefined) {
+    config.capacitat.us = tpc;
+    omplirCapacitat(['us']);
+    desarConfig();
+  }
   finestraModels.close();
   obrirCalaix(true, 'dades');
   recalcular({ encaixar: true, equilibrar: true });

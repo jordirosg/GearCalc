@@ -78,7 +78,8 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 
 - **Engranament**: la parella engranant, amb animació. El pinyó gira en sentit antihorari i és el
   motor; es mostra la línia d'acció activa i els punts de contacte sobre el flanc del pinyó, que
-  apareixen a l'inici del contacte (A) i desapareixen al final (E).
+  apareixen a l'inici del contacte (A) i desapareixen al final (E). A *Vista* es tria què es veu
+  (també al PDF); amb la línia d'engranament, els punts de contacte es veuen sempre.
 - **Generació** (botó ✂), per al pinyó o per a la roda:
   - ventall fix de posicions de la cremallera al voltant d'un buit, com a la figura clàssica;
   - animació del tall de la peça en brut durant una volta sencera;

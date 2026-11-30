@@ -47,7 +47,7 @@ const TEXT = [27, 30, 36];
 /**
  * Crea i descarrega el PDF.
  * dades: {
- *   parella, theta, capes: { primitives, base, linia },
+ *   parella, theta, capes: { primitives, base, linia, contacte } (amb linia, el contacte sempre es veu),
  *   colors: { pinyo, pinyoFarciment, roda, rodaFarciment, eixos, linia, contacte } ('#rrggbb[aa]'),
  *   taules: { entrades, avisos, resultatsParella, resultatsRodes, fabricacio: { parella, rodes, nota } },
  *   nomFitxer, url
@@ -229,10 +229,12 @@ function dibuix(doc, { parella, theta, capes, colors }, area) {
     doc.setLineWidth(0.35);
     doc.line(...P(...la.punt(parella.gA)), ...P(...la.punt(parella.gE)));
   }
-  doc.setFillColor(...colorPdf(colors.contacte).rgb);
-  for (const g of contactesActius(parella, theta)) {
-    const [x, y] = P(...la.punt(g));
-    doc.circle(x, y, 0.45, 'F');
+  if (capes.contacte || capes.linia) {
+    doc.setFillColor(...colorPdf(colors.contacte).rgb);
+    for (const g of contactesActius(parella, theta)) {
+      const [x, y] = P(...la.punt(g));
+      doc.circle(x, y, 0.45, 'F');
+    }
   }
 
   // etiquetes i escala

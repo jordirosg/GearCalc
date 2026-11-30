@@ -65,7 +65,7 @@ let animant = false;
 let darrerT = 0;
 let pendent = false;
 let colors = {};
-const capes = { primitives: true, base: true, linia: false };
+const capes = { primitives: true, base: true, linia: false, contacte: true }; // amb linia, el contacte sempre es veu
 
 const llenc = $('llenc');
 const ctx = llenc.getContext('2d');
@@ -520,7 +520,9 @@ pista.addEventListener('lostpointercapture', (ev) => {
   if (arrossegament && ev.pointerId === arrossegament.id) arrossegament = null;
 });
 
-for (const [id, capa] of [['veure-primitives', 'primitives'], ['veure-base', 'base'], ['veure-linia', 'linia']]) {
+for (const [id, capa] of [
+  ['veure-primitives', 'primitives'], ['veure-base', 'base'], ['veure-linia', 'linia'], ['veure-contacte', 'contacte'],
+]) {
   $(id).addEventListener('change', (ev) => {
     capes[capa] = ev.target.checked;
     dibuixar();
@@ -1059,16 +1061,19 @@ function pintar(t) {
     ctx.fill();
   }
 
-  // punts de contacte sobre el flanc del pinyó: apareixen a A i desapareixen a E
-  ctx.fillStyle = colors.contacte;
-  ctx.strokeStyle = colors.fons;
-  ctx.lineWidth = 1.5 * px;
-  for (const g of contactesActius(parella, theta)) {
-    const [x, y] = la.punt(g);
-    ctx.beginPath();
-    ctx.arc(x, y, 4.5 * px, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.stroke();
+  // punts de contacte sobre el flanc del pinyó: apareixen a A i desapareixen a E.
+  // Amb la línia d'engranament es veuen sempre
+  if (capes.contacte || capes.linia) {
+    ctx.fillStyle = colors.contacte;
+    ctx.strokeStyle = colors.fons;
+    ctx.lineWidth = 1.5 * px;
+    for (const g of contactesActius(parella, theta)) {
+      const [x, y] = la.punt(g);
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5 * px, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   // centres

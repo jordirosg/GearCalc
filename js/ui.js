@@ -9,7 +9,7 @@ import {
   CLAU_CONFIG, VARIABLE_CSS, normalitzarConfig, configPerDefecte, temaEfectiu, colorsTema, separarHex, unirHex, colorBrut, flexioValid,
   CAPACITAT_OPCIONAL, capacitatValid, aplicarMaterial,
 } from './configuracio.js';
-import { equilibriFlexio, corbesFlexio } from './flexio.js';
+import { repartimentFlexio, corbesFlexio } from './flexio.js';
 import {
   ciclesVida, ampladaEfectiva, potencia, capacitatParella, coeficientsSeguretat, avisosCapacitat,
 } from './capacitat.js';
@@ -164,8 +164,9 @@ function recalcular({ encaixar = false, equilibrar = false } = {}) {
 }
 
 /**
- * Posa el lliscador al repartiment d'igual resistència a flexió. Si no n'hi ha cap, el deixa
- * on és i ho avisa. Si les entrades no són vàlides no fa res: l'error el mostra recalcular.
+ * Posa el lliscador al repartiment d'igual resistència a flexió, o al límit més proper de la zona
+ * admissible, i explica si s'ha limitat. Si no hi ha equilibri, el deixa on és i ho avisa.
+ * Si les entrades no són vàlides no fa res: l'error el mostra recalcular.
  */
 function repartirEquilibri({ z1, z2, m, a, perfil, joc }) {
   let parametres;
@@ -174,9 +175,18 @@ function repartirEquilibri({ z1, z2, m, a, perfil, joc }) {
   } catch {
     return;
   }
-  const equilibri = equilibriFlexio(parametres, materialFlexio({ z1, z2 }));
-  if (equilibri) posarRelacioLog(Math.log2(equilibri.relacio));
-  else mostrarNotaRelacio("No hi ha cap repartiment d'igual resistència a flexió: es manté l'actual. Revisa la geometria, i el material i la vida (Capacitat de càrrega).");
+  const repartiment = repartimentFlexio(parametres, materialFlexio({ z1, z2 }), config.flexio.saMin);
+  if (!repartiment) {
+    mostrarNotaRelacio("No hi ha cap repartiment d'igual resistència a flexió: es manté l'actual. Revisa la geometria, i el material i la vida (Capacitat de càrrega).", true);
+    return;
+  }
+  const { punt, equilibri, zona, motius } = repartiment;
+  posarRelacioLog(Math.log2(punt.relacio));
+  if (motius.length) {
+    mostrarNotaRelacio(`Equi.Res. limitat: x₁ = ${f4(punt.x1)} en lloc de ${f4(equilibri.x1)}, per evitar ${motius.join(' i ')}. S_F1 / S_F2 = ${f3(punt.relacioSF)}.`);
+  } else if (!zona) {
+    mostrarNotaRelacio('Cap repartiment evita alhora el soscavament i el cap prim: Equi.Res. no es limita.', true);
+  }
 }
 
 function mostrarEstatParella() {
@@ -426,8 +436,9 @@ $('btn-x-iguals').addEventListener('click', () => {
 $('btn-equi-res').addEventListener('click', () => recalcular({ equilibrar: true }));
 
 /** Missatge sota els botons de repartiment (buit: s'amaga). */
-function mostrarNotaRelacio(text) {
+function mostrarNotaRelacio(text, error = false) {
   $('nota-relacio').textContent = text;
+  $('nota-relacio').classList.toggle('error', error);
   $('nota-relacio').hidden = !text;
 }
 
@@ -736,7 +747,7 @@ for (const [k, el] of Object.entries(cfgFlexio)) {
     if (!valid) return;
     config.flexio[k] = v;
     desarConfig();
-    programarCalcul({ equilibrar: k !== 'saMin' }); // s_a mínim només canvia els avisos i la zona del gràfic
+    programarCalcul({ equilibrar: true }); // la corba Y_N canvia l'equilibri; s_a mínim, la zona admissible
   });
 }
 $('btn-cfg-actuals').addEventListener('click', () => {

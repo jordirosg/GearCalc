@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PERFILS, calcularParella, parametresParella } from '../js/geometry.js';
-import { factorVida, tensionsAdmissibles, flexioParella, equilibriFlexio, corbesFlexio } from '../js/flexio.js';
+import {
+  factorVida, tensionsAdmissibles, flexioParella, equilibriFlexio, corbesFlexio, zonaAdmissible, repartimentFlexio,
+} from '../js/flexio.js';
 
 const aprop = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} ≠ ${b} (tol ${tol})`);
 const ACER = { sigmaFlim1: 300, sigmaFlim2: 300, N2: 1e8, corbaYN: 'limitat' };
@@ -110,6 +112,57 @@ test('sense equilibri possible retorna null', () => {
   assert.equal(equilibriFlexio(p, { ...ACER, sigmaFlim1: 3000 }), null);
 });
 
+test('repartiment: dins la zona admissible, és l\'equilibri', () => {
+  for (const entrada of [{ z1: 11, z2: 26, m: 2.25, a: 43 }, { z1: 17, z2: 40, m: 2, a: 58, joc: 0.15 }]) {
+    const p = parametresParella(entrada);
+    const r = repartimentFlexio(p, ACER, 0.3);
+    assert.equal(r.punt.x1, equilibriFlexio(p, ACER).x1);
+    assert.deepEqual(r.motius, []);
+  }
+});
+
+test('repartiment: fora de la zona admissible, el límit més proper i sense avisos', () => {
+  const base = { z1: 17, z2: 40, m: 2, a: 58, joc: 0.15 };
+  const casos = [
+    [base, { sigmaFlim1: 425 }, 0.3, ['soscavament del pinyó']],
+    [base, { sigmaFlim1: 200 }, 0.6, ['cap prim del pinyó']],
+    [{ z1: 40, z2: 17, m: 2, a: 58, joc: 0.15 }, { sigmaFlim2: 425 }, 0.3, ['soscavament de la roda']],
+    [{ z1: 40, z2: 17, m: 2, a: 58, joc: 0.15 }, { sigmaFlim2: 200 }, 0.6, ['cap prim de la roda']],
+  ];
+  for (const [entrada, canvis, saMin, motius] of casos) {
+    const material = { ...ACER, ...canvis };
+    const p = parametresParella(entrada);
+    const { punt, equilibri, zona, motius: obtinguts } = repartimentFlexio(p, material, saMin);
+    const cas = motius.join();
+    assert.deepEqual(obtinguts, motius);
+    assert.ok(equilibri.x1 < zona[0] || equilibri.x1 > zona[1], cas);
+    aprop(punt.x1, equilibri.x1 < zona[0] ? zona[0] : zona[1], 2e-6, cas);
+    // com ho fa la interfície: passant pel logaritme del lliscador
+    const avisos = (q) => calcularParella({ ...entrada, saMin, relacio: 2 ** Number(String(Math.log2(q.relacio))) }).avisos;
+    assert.deepEqual(avisos(punt), [], cas);
+    assert.ok(avisos(equilibri).length > 0, cas); // sense limitar, hi ha avisos
+    // és el repartiment admissible que més carrega suporta la roda més feble
+    const sigmaFP = tensionsAdmissibles(entrada.z1, entrada.z2, material);
+    for (let i = 0; i <= 20; i++) {
+      const q = flexioParella(p, zona[0] + ((zona[1] - zona[0]) * i) / 20, sigmaFP);
+      assert.ok(Math.max(...q.carrega) >= Math.max(...punt.carrega) - 1e-4, cas);
+    }
+  }
+});
+
+test('repartiment: sense zona admissible no es limita, i sense equilibri retorna null', () => {
+  const p = parametresParella({ z1: 11, z2: 11, m: 2, a: 22 }); // Σx = 0: sempre hi ha soscavament
+  assert.equal(zonaAdmissible(p, 0.3), null);
+  const r = repartimentFlexio(p, ACER, 0.3);
+  assert.equal(r.punt.x1, equilibriFlexio(p, ACER).x1);
+  assert.deepEqual([r.zona, r.motius], [null, []]);
+
+  const q = parametresParella({ z1: 17, z2: 40, m: 2, a: 58 });
+  const extrem = { ...ACER, sigmaFlim1: 30000 };
+  assert.equal(equilibriFlexio(q, extrem), null);
+  assert.equal(repartimentFlexio(q, extrem, 0.3), null);
+});
+
 test('corbes: es creuen a l\'equilibri i coincideixen amb la parella actual', () => {
   const p = calcularParella({ z1: 11, z2: 26, m: 2.25, a: 43, joc: 0.15, relacio: 1.1 });
   const c = corbesFlexio(p, ACER, 0.3);
@@ -127,7 +180,7 @@ test('corbes: la zona admissible acaba on avisa calcularParella', () => {
   const p = calcularParella(entrada);
   const { admissible: [inici, final] } = corbesFlexio(p, ACER, 0.3);
   aprop(inici, p.rodes[0].xMin, 1e-12); // soscavament del pinyó
-  aprop(flexioParella(p, final, [1, 1]).sa[0], 0.3, 1e-3); // cap prim del pinyó
+  aprop(flexioParella(p, final, [1, 1]).sa[0], 0.3, 1e-9); // cap prim del pinyó
   const avisos = (x1) => calcularParella({ ...entrada, relacio: flexioParella(p, x1, [1, 1]).relacio }).avisos;
   assert.deepEqual(avisos(inici + 0.01), []);
   assert.deepEqual(avisos(final - 0.01), []);

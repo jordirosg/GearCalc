@@ -88,13 +88,13 @@
       <div class="extrems">
         <span id="relacio-min">0,5</span>
         <span class="botons">
-          <button id="btn-equi-res" class="boto-text" title="Iguala la resistència a flexió de pinyó i roda (S_F1 = S_F2, ISO 6336-3) amb el material i la vida de Capacitat de càrrega. Es fa sol en obrir l'aplicació i en canviar la geometria, σ_Flim, el tipus d'acer, n₁, les hores o la corba Y_N">Equi.Res.</button>
+          <button id="btn-equi-res" class="boto-text" title="Iguala la resistència a flexió de pinyó i roda (S_F1 = S_F2, ISO 6336-3) amb el material i la vida de Capacitat de càrrega, sense soscavament ni cap prim: si cal, s'atura al límit. Es fa sol en obrir l'aplicació i en canviar la geometria, σ_Flim, el tipus d'acer, n₁, les hores, la corba Y_N o s_a mínim">Equi.Res.</button>
           <button id="btn-relacio-1" class="boto-text" title="Iguala el gruix a la base de pinyó i roda">s_b1 = s_b2</button>
           <button id="btn-x-iguals" class="boto-text" title="Iguala els desplaçaments de pinyó i roda">x₁ = x₂</button>
         </span>
         <span id="relacio-max">2</span>
       </div>
-      <p class="nota error" id="nota-relacio" role="alert" hidden></p>
+      <p class="nota" id="nota-relacio" role="status" hidden></p>
     </section>
 
     <section>
@@ -250,7 +250,7 @@
 
     <section>
       <h2>Fatiga i gruix al cap</h2>
-      <p class="nota">El material i la vida s'entren a Dades (Capacitat de càrrega). El gruix mínim s_a fixa l'avís de cap prim.</p>
+      <p class="nota">El material i la vida s'entren a Dades (Capacitat de càrrega). El gruix mínim s_a fixa l'avís de cap prim i limita Equi.Res.</p>
       <div class="graella">
         <label class="ample">s_a mínim al cap (× m)<input id="cfg-saMin" type="number" min="0" step="0.05" inputmode="decimal"></label>
         <label class="ample">Corba Y_N

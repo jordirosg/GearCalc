@@ -25,8 +25,12 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
     material i la vida de *Capacitat de càrrega*. Es calcula amb les dents tal com queden tallades (amb el joc).
     És el repartiment per defecte: s'aplica sol en obrir l'aplicació (si no hi ha equilibri,
     s_b1 / s_b2 = 1) i en canviar z₁, z₂, m, a, el joc, el perfil, σ_Flim, el tipus d'acer, n₁, les
-    hores o la corba Y_N (també amb *usa a₀* i *Aplica a Dades*). El gruix mínim s_a i la resta de
-    *Capacitat de càrrega* no hi influeixen: en canviar-los es manté s_b1 / s_b2.
+    hores, la corba Y_N o el gruix mínim s_a (també amb *usa a₀* i *Aplica a Dades*). La resta de
+    *Capacitat de càrrega* no hi influeix: en canviar-la es manté s_b1 / s_b2.
+    Si l'equilibri queda fora de la **zona admissible** (sense soscavament i amb s_a ≥ mínim a les
+    dues rodes), s'aplica el límit més proper i s'indica el motiu (`repartimentFlexio`). Si cap
+    repartiment no ho compleix, l'equilibri no es limita i també s'indica. El lliscador es pot
+    moure lliurement fora de la zona.
   - Escurçament de cap (k·m) perquè el joc de fons sigui sempre c_P.
   - **Joc entre flancs j_n** (camp *Joc* de Dades): l'eina s'apropa en tallar i la suma de
     desplaçaments baixa en j_n / (2 m sin α), repartida segons s_b1 / s_b2. Els diàmetres de cap
@@ -108,8 +112,8 @@ Botó ⚙ de la pantalla principal. Es desa al navegador (localStorage) i s'apli
 
 - **Valors per defecte**: z₁, z₂, m, a, perfil i joc de funcionament j_n (inicialment 0,150 mm).
   Els valors inicials es defineixen només a `CONFIG_PER_DEFECTE` (`js/configuracio.js`).
-- **Fatiga i gruix al cap**: corba Y_N (per a Equi.Res.) i gruix mínim al cap s_a, el llindar de
-  l'avís de gruix al cap petit (inicialment 0,3 m).
+- **Fatiga i gruix al cap**: corba Y_N (per a Equi.Res. i la capacitat a flexió) i gruix mínim al
+  cap s_a, el llindar de l'avís de gruix al cap petit i un dels límits d'Equi.Res. (inicialment 0,3 m).
 - **Tema**: sistema, clar o fosc.
 - **Colors** de perfil i farciment (amb opacitat) del pinyó, la roda i l'eina, i dels eixos i
   circumferències. Es desen per a cada tema.

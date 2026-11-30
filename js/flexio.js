@@ -4,7 +4,9 @@
 //
 // No inclou Y_ST, Y_δrelT, Y_RrelT ni Y_X: amb el mateix mòdul i acabat són pràcticament iguals
 // a les dues rodes. Tampoc comprova la pressió superficial.
-import { PERFILS, inv, gruixBase, gruixReferencia, repartirDesplacaments } from './geometry.js';
+import {
+  PERFILS, inv, gruixBase, gruixReferencia, repartirDesplacaments, desplacamentMinim,
+} from './geometry.js';
 
 /** Y_N de cada tipus d'acer fins a 3·10⁶ cicles: YNmax fins a Nmax i, després, (3·10⁶ / N)^exponent. */
 const VIDA_FLEXIO = Object.freeze({
@@ -156,19 +158,93 @@ export function equilibriFlexio(parella, material) {
   return null;
 }
 
+/** Límits de x₁ sense soscavament al pinyó (mínim) ni a la roda (màxim). */
+function limitsSoscavament({ entrada: { z1, z2, perfil, alpha }, sumaXE }) {
+  return [desplacamentMinim(z1, perfil, alpha), sumaXE - desplacamentMinim(z2, perfil, alpha)];
+}
+
+/**
+ * Zona admissible: [x₁ mínim, x₁ màxim] amb engranament vàlid, sense soscavament i amb
+ * s_a ≥ saMin (en múltiples de m) a les dues rodes, o null si cap repartiment ho compleix.
+ * N'hi ha prou amb el resultat de parametresParella.
+ */
+export function zonaAdmissible(parella, saMin) {
+  const suma = parella.sumaXE;
+  const [xMin1, xMax1] = limitsSoscavament(parella);
+  // inclou el rang on equilibriFlexio busca i el del gràfic
+  const inici = Math.max(xMin1, Math.min(-0.2, suma / 2 - 1.3));
+  const final = Math.min(xMax1, Math.max(suma + 0.2, suma / 2 + 1.3));
+  if (!(inici < final)) return null;
+  const compleix = (x1) => {
+    const p = flexioParella(parella, x1, [1, 1]);
+    return p !== null && p.sa[0] >= saMin && p.sa[1] >= saMin;
+  };
+  const n = 240;
+  const xs = Array.from({ length: n + 1 }, (_, i) => (i === n ? final : inici + ((final - inici) * i) / n));
+  const bons = xs.map(compleix);
+  const i0 = bons.indexOf(true);
+  if (i0 < 0) return null;
+  const i1 = bons.lastIndexOf(true);
+  // límit entre un punt bo i el seu veí dolent, per bisecció (es queda al costat bo)
+  const afinar = (bo, dolent) => {
+    if (dolent === undefined) return bo;
+    for (let j = 0; j < 40; j++) {
+      const mig = (bo + dolent) / 2;
+      if (compleix(mig)) bo = mig;
+      else dolent = mig;
+    }
+    return bo;
+  };
+  return [afinar(xs[i0], xs[i0 - 1]), afinar(xs[i1], xs[i1 + 1])];
+}
+
+/**
+ * Repartiment que proposa Equi.Res.: el d'igual resistència a flexió o, si és fora de la zona
+ * admissible, el límit més proper. Si no hi ha zona admissible, l'equilibri no es limita.
+ * N'hi ha prou amb el resultat de parametresParella. Retorna null si no hi ha equilibri, o bé:
+ *   punt: resultat de flexioParella al repartiment proposat
+ *   equilibri: resultat d'equilibriFlexio
+ *   zona: resultat de zonaAdmissible
+ *   motius: què impedeix passar del límit (buit si l'equilibri no s'ha limitat)
+ */
+export function repartimentFlexio(parella, material, saMin) {
+  const equilibri = equilibriFlexio(parella, material);
+  if (!equilibri) return null;
+  const zona = zonaAdmissible(parella, saMin);
+  if (!zona || (equilibri.x1 >= zona[0] && equilibri.x1 <= zona[1])) {
+    return { punt: equilibri, equilibri, zona, motius: [] };
+  }
+  // una mica endins, perquè l'arrodoniment no torni a deixar la parella fora del límit
+  const marge = Math.min(1e-6, (zona[1] - zona[0]) / 2);
+  const inferior = equilibri.x1 < zona[0];
+  const x1 = inferior ? zona[0] + marge : zona[1] - marge;
+  const { z1, z2 } = parella.entrada;
+  const sigmaFP = tensionsAdmissibles(z1, z2, material);
+
+  const xFora = inferior ? zona[0] - 1e-4 : zona[1] + 1e-4;
+  const fora = flexioParella(parella, xFora, sigmaFP);
+  const [xMin1, xMax1] = limitsSoscavament(parella);
+  const motius = [
+    [xFora < xMin1, 'soscavament del pinyó'],
+    [xFora > xMax1, 'soscavament de la roda'],
+    [fora && fora.sa[0] < saMin, 'cap prim del pinyó'],
+    [fora && fora.sa[1] < saMin, 'cap prim de la roda'],
+    [!fora, 'engranament no vàlid'],
+  ].filter(([passa]) => passa).map(([, text]) => text);
+  return { punt: flexioParella(parella, x1, sigmaFP), equilibri, zona, motius };
+}
+
 /**
  * Dades del gràfic d'equilibri de flexió: la càrrega de cada roda en funció de x₁.
  * Retorna:
  *   xMin, xMax: rang de x₁ del gràfic (no depèn del repartiment actual)
  *   punts: resultats de flexioParella als repartiments amb engranament vàlid
- *   admissible: [x₁ mínim, x₁ màxim] sense soscavament i amb s_a ≥ saMin a les dues rodes,
- *     o null si cap repartiment ho compleix
+ *   admissible: resultat de zonaAdmissible
  *   equilibri: resultat d'equilibriFlexio (o null)
  *   actual: flexioParella amb el repartiment actual (o null)
  */
 export function corbesFlexio(parella, material, saMin, n = 160) {
   const { z1, z2 } = parella.entrada;
-  const [pinyo, roda] = parella.rodes;
   const suma = parella.sumaXE;
   const sigmaFP = tensionsAdmissibles(z1, z2, material);
   const equilibri = equilibriFlexio(parella, material);
@@ -182,22 +258,12 @@ export function corbesFlexio(parella, material, saMin, n = 160) {
     if (p) punts.push(p);
   }
 
-  let admissible = null;
-  const bons = punts.map((p) => p.sa[0] >= saMin && p.sa[1] >= saMin);
-  const i0 = bons.indexOf(true);
-  if (i0 >= 0) {
-    const i1 = bons.lastIndexOf(true);
-    // x₁ on el gruix al cap passa per saMin, entre un punt bo i el seu veí dolent
-    const limit = (bo, dolent) => {
-      if (!dolent) return bo.x1;
-      const k = dolent.sa[0] < saMin ? 0 : 1;
-      return bo.x1 + ((dolent.x1 - bo.x1) * (bo.sa[k] - saMin)) / (bo.sa[k] - dolent.sa[k]);
-    };
-    const inici = Math.max(limit(punts[i0], punts[i0 - 1]), pinyo.xMin);
-    const final = Math.min(limit(punts[i1], punts[i1 + 1]), suma - roda.xMin);
-    if (inici < final) admissible = [inici, final];
-  }
   return {
-    xMin, xMax, punts, admissible, equilibri, actual: flexioParella(parella, pinyo.x, sigmaFP),
+    xMin,
+    xMax,
+    punts,
+    admissible: zonaAdmissible(parella, saMin),
+    equilibri,
+    actual: flexioParella(parella, parella.rodes[0].x, sigmaFP),
   };
 }

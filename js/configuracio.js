@@ -47,7 +47,7 @@ export const CORBES_YN = Object.freeze(['limitat', 'durabilitat', 'cap']);
 
 export const CONFIG_PER_DEFECTE = Object.freeze({
   valors: Object.freeze({ z1: 17, z2: 40, m: 2, a: 58, perfil: 'A', joc: 0.15 }),
-  // σ_Flim (MPa; s'entra al bloc Capacitat de càrrega), corba Y_N i s_a mínim (× m)
+  // σ_Flim (MPa; s'entra al bloc Capacitat de càrrega), corba Y_N i s_a mínim (× m; limita Equi.Res.)
   flexio: Object.freeze({ sigmaFlim1: 300, sigmaFlim2: 300, corbaYN: 'limitat', saMin: 0.3 }),
   // capacitat de càrrega. b1, b2, σ_Hlim i T1 poden ser null (sense entrar; sense b2, b2 = b1).
   // T1 (N·m) és el parell que es comprova (càlcul invers).

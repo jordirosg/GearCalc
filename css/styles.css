@@ -353,4 +353,40 @@ label > .etiqueta { align-self: flex-start; }
 input[type="color"] { width: 40px; height: 30px; padding: 0 2px; border: 1px solid var(--vora); border-radius: 6px; background: var(--fons); cursor: pointer; }
 .taula-colors input[type="range"] { width: 64px; height: 24px; }
 .boto-pdf { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
+.boto-models { padding: 0; font-size: 11px; font-weight: 700; }
+
+/* finestra de models */
+.finestra {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0 16px 12px;
+  border: 1px solid var(--vora);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--text);
+  box-shadow: var(--ombra);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.finestra::backdrop { background: rgba(0, 0, 0, 0.4); }
+.finestra h1 { font-size: 20px; margin: 0; }
+.marxes { display: flex; flex-direction: column; gap: 6px; }
+.fila-marxa {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid transparent;
+  text-align: center;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.fila-marxa .pinyo { color: var(--pinyo); }
+.fila-marxa .roda { color: var(--roda); }
+#capcalera-marxes { padding: 4px 10px; font-size: 13px; color: var(--text-suau); }
+#capcalera-marxes[hidden] { display: none; }
+button.fila-marxa { border-color: var(--vora); border-radius: 8px; background: var(--fons); color: var(--text); cursor: pointer; }
+button.fila-marxa:hover:enabled, button.fila-marxa:focus-visible { border-color: var(--accent); outline: 1px solid var(--accent); }
+button.fila-marxa:disabled { opacity: 0.5; cursor: default; }
 .boto-flotant:disabled { opacity: 0.5; cursor: progress; }

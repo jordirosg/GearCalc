@@ -88,6 +88,20 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 - Velocitat de l'animació regulable (×0,05 – ×2), zoom amb la roda del ratolí o pessigant, i
   desplaçament arrossegant.
 
+## Models
+
+Botó **Models** de la pantalla principal. Obre una finestra per triar un model de motocicleta i una de
+les seves marxes; en tocar-la, z₁, z₂, m i a es copien a Dades i s'aplica Equi.Res. El joc i el perfil
+no canvien.
+
+Els models surten de `models.csv`, que es torna a llegir cada vegada que s'obre la finestra:
+
+- Separat per comes i en UTF-8; els decimals amb coma van entre cometes (`"2,25"`).
+- Columnes `ref` (nom), `center` (a) i, per a cada marxa n, `gear{n}_pinion` (z₁), `gear{n}_wheel` (z₂)
+  i, just després, `module`. La resta de columnes no es fan servir.
+- Si falta el mòdul d'una marxa i les altres del model el tenen tot igual, es fa servir aquest (marcat
+  amb *). Les marxes incompletes no es poden triar.
+
 ## PDF
 
 Botó **PDF** de la pantalla principal. Genera un A4 de dues pàgines (jsPDF, carregat només en
@@ -157,11 +171,13 @@ js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/flexio.js          equilibri de resistència a flexió (ISO 6336-3)
 js/capacitat.js       capacitat de càrrega (ISO 6336): materials, flexió, pitting, parell i potència
+js/models.js          lectura dels models de motocicleta (models.csv)
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfics d'equilibri de flexió i de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors
 js/pdf.js             exportació a PDF
 js/vendor/            jsPDF 4.2.1 (MIT) i subconjunt de la font DejaVu Sans
+models.csv            models de motocicleta i les seves marxes
 manifest.webmanifest  manifest de la PWA
 sw.js                 service worker (funcionament sense connexió)
 icones/               icones de l'aplicació

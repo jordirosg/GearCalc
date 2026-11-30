@@ -13,6 +13,7 @@ import { repartimentFlexio, corbesFlexio } from './flexio.js';
 import {
   ciclesVida, ampladaEfectiva, potencia, capacitatParella, coeficientsSeguretat, avisosCapacitat,
 } from './capacitat.js';
+import { llegirModels } from './models.js';
 import { crearPdf } from './pdf.js';
 import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixaGeneracio } from './generacio.js';
 
@@ -742,7 +743,82 @@ $('btn-config').addEventListener('click', () => {
 $('btn-tancar').addEventListener('click', () => obrirCalaix(false));
 $('btn-tancar-config').addEventListener('click', () => obrirCalaix(false));
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Escape') obrirCalaix(false);
+  if (ev.key === 'Escape' && !$('models').open) obrirCalaix(false); // si hi ha la finestra de models, només es tanca ella
+});
+
+// ---------------------------------------------------------------- models de motocicleta
+const finestraModels = $('models');
+let models = []; // contingut de models.csv
+
+function mostrarNotaModels(text, error = false) {
+  $('nota-models').textContent = text;
+  $('nota-models').classList.toggle('error', error);
+}
+
+/** Obre la finestra i torna a llegir models.csv, que pot haver canviat. */
+async function obrirModels() {
+  if (finestraModels.open) return;
+  finestraModels.showModal();
+  if (!models.length) {
+    $('capcalera-marxes').hidden = true;
+    mostrarNotaModels('Carregant…');
+  }
+  let error = '';
+  try {
+    const resposta = await fetch('models.csv', { cache: 'no-cache' });
+    if (!resposta.ok) throw new Error(`error ${resposta.status}`);
+    models = llegirModels(await resposta.text());
+    if (!models.length) error = 'El fitxer de models és buit.';
+  } catch (err) {
+    models = [];
+    error = `No s'han pogut carregar els models: ${err.message || err}`;
+  }
+  const triat = $('model').selectedOptions[0]?.textContent; // es manté el model triat
+  $('model').replaceChildren(...models.map(({ nom }, i) => new Option(nom, i, false, nom === triat)));
+  pintarMarxes();
+  mostrarNotaModels(error || 'Toca una marxa per copiar-la a Dades. El joc i el perfil no canvien.', Boolean(error));
+}
+
+function pintarMarxes() {
+  const model = models[$('model').value];
+  const marxes = model ? model.marxes : [];
+  const valor = (v) => (v === null ? '—' : new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 3 }).format(v));
+  $('capcalera-marxes').hidden = !model;
+  $('nota-modul').hidden = !marxes.some((g) => g.mDeduit);
+  $('marxes').replaceChildren(...marxes.map((g) => {
+    const boto = document.createElement('button');
+    boto.type = 'button';
+    boto.className = 'fila-marxa';
+    boto.disabled = !g.completa;
+    const textos = [`${g.marxa}a`, valor(g.z1), valor(g.z2), valor(g.m) + (g.mDeduit ? '*' : ''), valor(model.a)];
+    boto.setAttribute('aria-label', `${textos[0]} marxa: z₁ ${textos[1]}, z₂ ${textos[2]}, mòdul ${textos[3]}, distància entre centres ${textos[4]}`);
+    boto.append(...textos.map((text, i) => {
+      const span = document.createElement('span');
+      span.textContent = text;
+      span.className = ['', 'pinyo', 'roda'][i] ?? '';
+      return span;
+    }));
+    boto.addEventListener('click', () => copiarMarxa(model, g));
+    return boto;
+  }));
+}
+
+/** Posa z1, z2, m i a de la marxa a Dades (el joc i el perfil es mantenen) i obre el calaix. */
+function copiarMarxa({ a }, { z1, z2, m }) {
+  for (const [k, v] of Object.entries({ z1, z2, m, a })) entrades[k].value = String(v);
+  finestraModels.close();
+  obrirCalaix(true, 'dades');
+  recalcular({ encaixar: true, equilibrar: true });
+}
+
+$('btn-models').addEventListener('click', obrirModels);
+$('btn-tancar-models').addEventListener('click', () => finestraModels.close());
+$('model').addEventListener('change', pintarMarxes);
+finestraModels.addEventListener('click', (ev) => {
+  // un clic al fons també arriba a la finestra: es tanca si és fora del seu rectangle
+  if (ev.target !== finestraModels) return;
+  const { left, right, top, bottom } = finestraModels.getBoundingClientRect();
+  if (ev.clientX < left || ev.clientX > right || ev.clientY < top || ev.clientY > bottom) finestraModels.close();
 });
 
 // ---------------------------------------------------------------- configuració

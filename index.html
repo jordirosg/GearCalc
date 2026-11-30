@@ -36,6 +36,7 @@
     <button id="btn-engranament" class="boto-flotant" title="Ampliar la zona d'engranament">◎</button>
     <button id="btn-encaixar" class="boto-flotant" title="Veure-ho tot">⤢</button>
     <button id="btn-generacio" class="boto-flotant" aria-pressed="false" title="Generació per la cremallera">✂</button>
+    <button id="btn-models" class="boto-flotant boto-models" aria-haspopup="dialog" title="Models de motocicleta: copia una marxa a Dades">Models</button>
     <button id="btn-pdf" class="boto-flotant boto-pdf" title="Desa en PDF: dibuix, Dades i Dades fabricació">PDF</button>
   </div>
   <div id="selector-generacio" class="selector-generacio" role="group" aria-label="Roda a generar" hidden>
@@ -48,6 +49,20 @@
     <button id="btn-velocitat-1" class="boto-text" title="Velocitat normal">×1</button>
   </div>
   <div id="estat" class="estat" role="status"></div>
+
+  <dialog id="models" class="finestra" aria-labelledby="titol-models">
+    <header class="calaix-capcalera">
+      <h1 id="titol-models">Models</h1>
+      <button id="btn-tancar-models" class="boto-icona" title="Tancar">✕</button>
+    </header>
+    <label>Model<select id="model" autofocus></select></label>
+    <p class="nota" id="nota-models" role="status"></p>
+    <div id="capcalera-marxes" class="fila-marxa" aria-hidden="true">
+      <span>Marxa</span><span class="pinyo">z₁</span><span class="roda">z₂</span><span>m (mm)</span><span>a (mm)</span>
+    </div>
+    <div id="marxes" class="marxes"></div>
+    <p class="nota" id="nota-modul" hidden>* Mòdul no indicat: és el de les altres marxes del model.</p>
+  </dialog>
 
   <aside id="calaix" class="calaix" aria-hidden="true">
     <header class="calaix-capcalera">

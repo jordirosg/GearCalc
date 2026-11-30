@@ -305,9 +305,9 @@ function pintarFabricacio() {
 /** Material i vida de la capacitat de càrrega, en les unitats de flexio.js. */
 function materialFlexio({ z1, z2 }) {
   const { sigmaFlim1, sigmaFlim2, corbaYN } = config.flexio;
-  const { n1, hores } = config.capacitat;
+  const { n1, hores, tipusAcer1, tipusAcer2 } = config.capacitat;
   const [, N2] = ciclesVida({ z1, z2, n1, hores });
-  return { sigmaFlim1, sigmaFlim2, N2, corbaYN };
+  return { sigmaFlim1, sigmaFlim2, tipusAcer1, tipusAcer2, N2, corbaYN };
 }
 
 function pintarFlexio() {

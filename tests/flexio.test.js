@@ -17,6 +17,26 @@ test('factor de vida Y_N', () => {
   assert.equal(factorVida(500, 'cap'), 1);
 });
 
+test('factor de vida Y_N segons el tipus d\'acer', () => {
+  assert.equal(factorVida(1e4, 'limitat', 'bonificat'), 2.5);
+  aprop(factorVida(3e5, 'limitat', 'bonificat'), 10 ** 0.16, 1e-12);
+  assert.equal(factorVida(1e3, 'limitat', 'nitrurat'), 1.6);
+  aprop(factorVida(3e5, 'limitat', 'nitrurat'), 10 ** 0.059, 1e-12);
+  for (const tipus of ['bonificat', 'nitrurat', 'cementat']) {
+    aprop(factorVida(3e6, 'limitat', tipus), 1, 1e-12, tipus);
+    aprop(factorVida(3e8, 'limitat', tipus), 100 ** -0.02, 1e-12, tipus); // vida llarga: igual per a tots
+    let previ = Infinity; // mai no augmenta amb els cicles
+    for (let e = 2; e <= 10; e += 0.01) {
+      const YN = factorVida(10 ** e, 'limitat', tipus);
+      assert.ok(YN <= previ, `${tipus}, N = 10^${e}`);
+      previ = YN;
+    }
+  }
+  // cada roda, amb la corba del seu acer
+  const [s1, s2] = tensionsAdmissibles(20, 20, { ...ACER, N2: 3e5, tipusAcer1: 'bonificat', tipusAcer2: 'nitrurat' });
+  aprop(s1 / s2, 10 ** (0.16 - 0.059), 1e-12);
+});
+
 test('el pinyó fa més cicles que la roda', () => {
   const [s1, s2] = tensionsAdmissibles(11, 26, ACER);
   aprop(s1 / s2, (26 / 11) ** -0.02, 1e-12);

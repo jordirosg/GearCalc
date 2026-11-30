@@ -6,27 +6,38 @@
 // a les dues rodes. Tampoc comprova la pressió superficial.
 import { PERFILS, inv, gruixBase, gruixReferencia, repartirDesplacaments } from './geometry.js';
 
+/** Y_N de cada tipus d'acer fins a 3·10⁶ cicles: YNmax fins a Nmax i, després, (3·10⁶ / N)^exponent. */
+const VIDA_FLEXIO = Object.freeze({
+  bonificat: Object.freeze({ YNmax: 2.5, Nmax: 1e4, exponent: 0.16 }),
+  nitrurat: Object.freeze({ YNmax: 1.6, Nmax: 1e3, exponent: 0.059 }), // acer de nitruració, en gas
+  cementat: Object.freeze({ YNmax: 2.5, Nmax: 1e3, exponent: 0.115 }),
+});
+
 /**
  * Factor de vida Y_N de l'acer per a N cicles.
  * corba: 'limitat' (vida llarga amb dany limitat), 'durabilitat' (Y_N = 1 per sobre de
  * 3·10⁶ cicles) o 'cap' (no considera la fatiga: Y_N = 1 sempre).
+ * tipusAcer: 'bonificat', 'nitrurat' o 'cementat'; només influeix fins a 3·10⁶ cicles.
  */
-export function factorVida(N, corba) {
+export function factorVida(N, corba, tipusAcer = 'cementat') {
   if (corba === 'cap') return 1;
-  if (N <= 1e3) return 2.5;
-  if (N <= 3e6) return Math.min(2.5, (3e6 / N) ** 0.115);
+  const { YNmax, Nmax, exponent } = VIDA_FLEXIO[tipusAcer];
+  if (N <= Nmax) return YNmax;
+  if (N <= 3e6) return Math.min(YNmax, (3e6 / N) ** exponent);
   return corba === 'durabilitat' ? 1 : (3e6 / N) ** 0.02;
 }
 
 /**
  * Tensions admissibles σ_FP = σ_Flim · Y_N de pinyó i roda.
- * @param {{sigmaFlim1:number,sigmaFlim2:number,N2:number,corbaYN:string}} material
+ * @param {{sigmaFlim1:number,sigmaFlim2:number,tipusAcer1?:string,tipusAcer2?:string,N2:number,corbaYN:string}} material
  *   N2 = cicles de la roda; el pinyó en fa N₁ = N₂ z₂ / z₁
  */
-export function tensionsAdmissibles(z1, z2, { sigmaFlim1, sigmaFlim2, N2, corbaYN }) {
+export function tensionsAdmissibles(z1, z2, {
+  sigmaFlim1, sigmaFlim2, tipusAcer1, tipusAcer2, N2, corbaYN,
+}) {
   return [
-    sigmaFlim1 * factorVida((N2 * z2) / z1, corbaYN),
-    sigmaFlim2 * factorVida(N2, corbaYN),
+    sigmaFlim1 * factorVida((N2 * z2) / z1, corbaYN, tipusAcer1),
+    sigmaFlim2 * factorVida(N2, corbaYN, tipusAcer2),
   ];
 }
 

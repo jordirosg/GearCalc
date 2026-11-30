@@ -295,6 +295,91 @@ test('avisos de b/d₁, b/m i velocitat', () => {
   assert.deepEqual(textos({ n1: 25000 }), ['Velocitat']);
 });
 
+test('verificació: geometria i Y_F · Y_S del cas de prova', () => {
+  const parella = parellaAmbX1(CAS);
+  const [p, r] = parella.rodes;
+  aprop(p.x, 0.465, 1e-9);
+  aprop(r.x, 0.215, 5e-4);
+  aprop((parella.alphaW * 180) / Math.PI, 24.54, 0.005);
+  aprop(parella.epsilonAlpha, 1.27, 0.005);
+  assert.deepEqual(parella.avisos, []);
+  const c = capacitatParella(parella, dadesParella('bonificat'));
+  aprop(c.flexio[0].YF * c.flexio[0].YS, 3.2, 0.05);
+  aprop(c.flexio[1].YF * c.flexio[1].YS, 3.3, 0.05);
+  assert.deepEqual(avisosCapacitat({ b: 25, d1: p.d, m: 2.25, n1: 1500, Qv: 8 }), []);
+});
+
+test('verificació: Y_F i Y_S mesurats sobre la trocoide i la línia d\'acció', () => {
+  const parella = parellaAmbX1(CAS);
+  const { epsilonAlpha } = parella;
+  for (const roda of parella.rodes) {
+    const { z, m, x, perfil, alpha, d, db, da, s } = roda;
+    const cr = dadesCremallera(m, x, perfil);
+    // trocoide en coordenades de la dent: eix de la dent = Y
+    const punt = (phi) => {
+      const { R, beta } = puntTrocoide(phi, d / 2, cr);
+      return [R * Math.sin(beta), R * Math.cos(beta)];
+    };
+    const h = 1e-4;
+    const derivades = (phi) => {
+      const [a, o, b] = [punt(phi - h), punt(phi), punt(phi + h)];
+      return [0, 1].map((k) => [(b[k] - a[k]) / (2 * h), (b[k] - 2 * o[k] + a[k]) / (h * h)]);
+    };
+    const pendent = (phi) => {
+      const [[dx], [dy]] = derivades(phi);
+      return Math.abs(dx / dy) - Math.tan(Math.PI / 6);
+    };
+    // des de la tangent horitzontal del fons, l'acord d'aquesta dent és cap a φ decreixent
+    // (cap a φ creixent hi ha el costat de la dent veïna)
+    let a = -cr.uC / (d / 2) - 0.002;
+    let b = a;
+    while (pendent(a) * pendent(b - 0.001) > 0) b -= 0.001;
+    [a, b] = [b, b - 0.001];
+    for (let i = 0; i < 40; i++) {
+      const mig = (a + b) / 2;
+      if (pendent(a) * pendent(mig) > 0) a = mig;
+      else b = mig;
+    }
+    const [xF, yF] = punt(a);
+    const [[dx, ddx], [dy, ddy]] = derivades(a);
+    const rhoF = (dx * dx + dy * dy) ** 1.5 / Math.abs(dx * ddy - dy * ddx);
+
+    // càrrega al punt exterior d'engranament simple, tangent a la circumferència base:
+    // talla l'eix de la dent a r_b / cos α_Fe
+    const rb = db / 2;
+    const L = Math.sqrt((da / 2) ** 2 - rb * rb) - (epsilonAlpha - 1) * Math.PI * m * Math.cos(alpha);
+    const semiBase = s / d + Math.tan(alpha) - alpha;
+    const alphaFe = L / rb - semiBase;
+    const hFe = rb / Math.cos(alphaFe) - yF;
+
+    const sF = 2 * xF;
+    const YF = (6 * (hFe / m) * Math.cos(alphaFe)) / ((sF / m) ** 2 * Math.cos(alpha));
+    const Lrel = sF / hFe;
+    const YS = (1.2 + 0.13 * Lrel) * (sF / (2 * rhoF)) ** (1 / (1.21 + 2.3 / Lrel));
+    const iso = factorsFlexio(roda, epsilonAlpha);
+    aprop(sF / m, iso.sF, 1e-4, `z = ${z}, s_F`);
+    aprop(hFe / m, iso.hFe, 1e-4, `z = ${z}, h_Fe`);
+    aprop(rhoF / m, iso.rhoF, 1e-4, `z = ${z}, ρ_F`);
+    aprop(YF, iso.YF, 1e-3, `z = ${z}, Y_F`);
+    aprop(YS, iso.YS, 1e-3, `z = ${z}, Y_S`);
+  }
+});
+
+test('verificació: resultat complet del cas de prova', () => {
+  const parella = parellaAmbX1(CAS);
+  // [F_t flexió pinyó, F_t flexió roda, F_t pitting, T₁, T₂, P]
+  const esperats = {
+    bonificat: [3504.7, 3503.9, 583.0, 7.215, 17.053, 1.133],
+    nitrurat: [4906.6, 4905.5, 1709.4, 21.154, 50.001, 3.323],
+    cementat: [4965.0, 4963.9, 2461.6, 30.462, 72.002, 4.785],
+  };
+  for (const [material, esperat] of Object.entries(esperats)) {
+    const c = capacitatParella(parella, dadesParella(material));
+    [...c.limitacions.map(({ Ft }) => Ft), c.T1, c.T2, c.P]
+      .forEach((v, i) => aprop(v, esperat[i], i < 3 ? 0.06 : 6e-4, `${material}, valor ${i}`));
+  }
+});
+
 test('n₁ i hores per defecte no canvien el repartiment inicial (abans, N₂ = 10⁸)', () => {
   const { valors, flexio, capacitat } = configPerDefecte();
   const p = parametresParella(valors);

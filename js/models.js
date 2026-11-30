@@ -1,15 +1,19 @@
 // Models de motocicleta (models.csv): lectura del fitxer i de les marxes de cada model.
 
-/** Files i camps d'un CSV separat per comes; un camp entre cometes pot contenir comes, cometes ("") i salts de línia. */
+/**
+ * Files i camps d'un CSV. El separador és ; si surt a la primera línia i, si no, la coma.
+ * Un camp entre cometes pot contenir separadors, cometes ("") i salts de línia.
+ */
 export function llegirCsv(text) {
   const files = [[]];
-  const camp = /("(?:[^"]|"")*"|[^",\r\n]*)(,|\r?\n|$)/y;
+  const separador = text.split('\n', 1)[0].includes(';') ? ';' : ',';
+  const camp = new RegExp(`("(?:[^"]|"")*"|[^"${separador}\\r\\n]*)(${separador}|\\r?\\n|$)`, 'y');
   while (camp.lastIndex < text.length) {
     const trobat = camp.exec(text);
     if (!trobat) throw new Error('El fitxer de models no és un CSV vàlid.');
     const [, valor, final] = trobat;
     files.at(-1).push((valor.startsWith('"') ? valor.slice(1, -1).replace(/""/g, '"') : valor).trim());
-    if (final !== ',' && final !== '') files.push([]);
+    if (final !== separador && final !== '') files.push([]);
   }
   return files.filter((f) => f.some((v) => v !== ''));
 }

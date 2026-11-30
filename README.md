@@ -96,7 +96,8 @@ no canvien.
 
 Els models surten de `models.csv`, que es torna a llegir cada vegada que s'obre la finestra:
 
-- Separat per comes i en UTF-8; els decimals amb coma van entre cometes (`"2,25"`).
+- Separat per punt i coma (`;`) i en UTF-8, amb decimals amb coma (`2,25`). També s'accepta separat per
+  comes, amb els decimals entre cometes (`"2,25"`).
 - Columnes `ref` (nom), `center` (a) i, per a cada marxa n, `gear{n}_pinion` (z₁), `gear{n}_wheel` (z₂)
   i, just després, `module`. La resta de columnes no es fan servir.
 - Si falta el mòdul d'una marxa i les altres del model el tenen tot igual, es fa servir aquest (marcat

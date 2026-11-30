@@ -12,6 +12,13 @@ test('CSV: cometes, comes, espais, línies buides i salts de línia', () => {
   assert.throws(() => llegirCsv('a,"sense tancar'), /CSV/);
 });
 
+test('CSV: separador ; amb decimals amb coma, amb cometes o sense', () => {
+  assert.deepEqual(llegirCsv('a;b;c\r\n2,25;"2,5";\r\n;;\r\n"x;y";;z'), [['a', 'b', 'c'], ['2,25', '2,5', ''], ['x;y', '', 'z']]);
+  const csv = `${CAP}\n1,P,43,10,26,"2,25",13,21,`;
+  const ambPuntIComa = `${CAP.replaceAll(',', ';')}\n1;P;43;10;26;2,25;13;21;`;
+  assert.deepEqual(llegirModels(ambPuntIComa), llegirModels(csv));
+});
+
 test('models: coma decimal, marxes inexistents i mòdul deduït', () => {
   const [p, q] = llegirModels(`${CAP}\n1,P ,43,10,26,"2,25",13,21, \n2,Q,41.5,12,70,1,,,1\n,,,,,,,,`);
   assert.equal(p.nom, 'P');
@@ -37,6 +44,7 @@ test('models: el mòdul només es dedueix si és únic, i es detecten les marxes
 test('models: error si falten columnes', () => {
   assert.throws(() => llegirModels(''), /columnes/);
   assert.throws(() => llegirModels('ref;center;gear1_pinion\nP;43;10'), /columnes/);
+  assert.throws(() => llegirModels(CAP.replaceAll(',', '\t')), /columnes/);
 });
 
 test('models.csv: es llegeix i totes les marxes es poden copiar', () => {

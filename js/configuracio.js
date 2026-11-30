@@ -49,13 +49,14 @@ export const CONFIG_PER_DEFECTE = Object.freeze({
   valors: Object.freeze({ z1: 17, z2: 40, m: 2, a: 58, perfil: 'A', joc: 0.15 }),
   // σ_Flim (MPa; s'entra al bloc Capacitat de càrrega), corba Y_N i s_a mínim (× m)
   flexio: Object.freeze({ sigmaFlim1: 300, sigmaFlim2: 300, corbaYN: 'limitat', saMin: 0.3 }),
-  // capacitat de càrrega. b1, b2 i σ_Hlim poden ser null (sense entrar; sense b2, b2 = b1).
+  // capacitat de càrrega. b1, b2, σ_Hlim i T1 poden ser null (sense entrar; sense b2, b2 = b1).
+  // T1 (N·m) és el parell que es comprova (càlcul invers).
   // material: clau de MATERIALS o 'manual'. Kbeta = K_Hβ = K_Fβ; Kalpha = K_Hα = K_Fα
   capacitat: Object.freeze({
     b1: null, b2: null, n1: 1500, hores: 10000,
     material1: 'bonificat', tipusAcer1: 'bonificat', sigmaHlim1: 730, E1: 206000, nu1: 0.3,
     material2: 'bonificat', tipusAcer2: 'bonificat', sigmaHlim2: 730, E2: 206000, nu2: 0.3,
-    KA: 1.25, Kbeta: 1.3, Kalpha: 1, SHmin: 1, SFmin: 1.4, Qv: 8,
+    KA: 1.25, Kbeta: 1.3, Kalpha: 1, SHmin: 1, SFmin: 1.4, Qv: 8, T1: null,
   }),
   tema: 'sistema',
   colors: Object.freeze({ clar: Object.freeze({}), fosc: Object.freeze({}) }), // només els canvis
@@ -81,7 +82,7 @@ export function flexioValid(k, v) {
 }
 
 /** Paràmetres de capacitat que es poden deixar buits (null). */
-export const CAPACITAT_OPCIONAL = Object.freeze(['b1', 'b2', 'sigmaHlim1', 'sigmaHlim2']);
+export const CAPACITAT_OPCIONAL = Object.freeze(['b1', 'b2', 'sigmaHlim1', 'sigmaHlim2', 'T1']);
 
 /** Indica si v és un valor correcte del paràmetre k de capacitat. */
 export function capacitatValid(k, v) {

@@ -297,6 +297,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
 .taula th, .taula td { padding: 4px 6px; border-bottom: 1px solid var(--vora); text-align: right; }
 .taula th:first-child, .taula td:first-child { text-align: left; color: var(--text-suau); font-weight: 400; }
 .taula thead th { color: var(--text); font-weight: 600; }
+.taula tr.mana td { color: var(--text); font-weight: 600; }
+.taula tr.insuficient td { color: var(--error); font-weight: 600; }
+.taula-seguretat { margin-top: 10px; }
 .taula .pinyo { color: var(--pinyo); }
 
 /* tooltips de les etiquetes de les taules */

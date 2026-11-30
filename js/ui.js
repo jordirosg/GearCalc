@@ -10,7 +10,9 @@ import {
   CAPACITAT_OPCIONAL, capacitatValid, aplicarMaterial,
 } from './configuracio.js';
 import { equilibriFlexio, corbesFlexio } from './flexio.js';
-import { ciclesVida, ampladaEfectiva } from './capacitat.js';
+import {
+  ciclesVida, ampladaEfectiva, potencia, capacitatParella, coeficientsSeguretat, avisosCapacitat,
+} from './capacitat.js';
 import { crearPdf } from './pdf.js';
 import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixaGeneracio } from './generacio.js';
 
@@ -280,8 +282,9 @@ function filesEntrades() {
   ];
 }
 
+// una fila pot portar, al final, una classe CSS
 const htmlFiles = (files) => files
-  .map(([n, v, ajuda]) => `<tr><td>${etiqueta(n, ajuda)}</td>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`)
+  .map(([n, v, ajuda, classe = '']) => `<tr class="${classe}"><td>${etiqueta(n, ajuda)}</td>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`)
   .join('');
 const CAP_RODES = '<thead><tr><th></th><th class="pinyo">Pinyó</th><th class="roda">Roda</th></tr></thead>';
 
@@ -325,6 +328,17 @@ function pintarFlexio() {
 
 // ---------------------------------------------------------------- ajuda de les taules
 const AJUDA = {
+  flexioPinyo: 'Força i parell al pinyó que admet el peu de la dent del pinyó (ISO 6336-3, mètode B), amb S_Fmin.',
+  flexioRoda: 'Força i parell al pinyó que admet el peu de la dent de la roda (ISO 6336-3, mètode B), amb S_Fmin.',
+  pitting: 'Força i parell al pinyó que admeten els flancs (ISO 6336-2), amb S_Hmin. És el valor de la roda més desfavorable, indicada entre parèntesis. Z_N = 1 a vida llarga només val amb lubricació, material i fabricació òptims.',
+  velocitat: 'Velocitat tangencial sobre el diàmetre de referència: v = π · d₁ · n₁ / 60000.',
+  Kv: 'Factor dinàmic (AGMA), segons la velocitat i la qualitat Q_v.',
+  FtAdm: 'La més petita de les tres forces, sobre el diàmetre de referència. És nominal: K_A ja hi està descomptat.',
+  T1Adm: 'Parell nominal admissible al pinyó: T₁ = F_t · d₁ / 2000.',
+  T2Adm: 'Parell a la roda, sense pèrdues: T₂ = T₁ · z₂ / z₁.',
+  PAdm: 'Potència nominal admissible: P = T₁ · n₁ / 9550.',
+  SF: 'Coeficient de seguretat a flexió amb el parell entrat. Ha de ser ≥ S_Fmin.',
+  SH: 'Coeficient de seguretat a pitting amb el parell entrat, de la roda més desfavorable. Ha de ser ≥ S_Hmin. Varia amb l\'arrel del parell.',
   flexio: "Eix vertical: Y_F · Y_S (ISO 6336-3), sense unitats. La tensió al peu és σ_F = F_t / (b · m) · Y_F · Y_S: com més avall, menys tensió. El valor del pinyó es multiplica per σ_FP2 / σ_FP1 (σ_FP = σ_Flim · Y_N) per comparar-lo amb el de la roda. On es creuen les corbes, S_F1 = S_F2; la roda de la corba més alta és la més feble.",
   perfil: 'Perfil de referència de la cremallera generadora: A, B, C i D són de la ISO 53:1998 (h_aP = 1 m). S (Stub, dent rebaixada) no és de la norma: és el C amb h_aP i h_fP multiplicats per 0,8 (h_aP = 0,8 m, h_fP = 1 m). α_P = 20°.',
   joc: 'Joc normal entre flancs: el que deixa la parella muntada a la distància a.',
@@ -483,28 +497,91 @@ function omplirCapacitat(claus = Object.keys(capEntrades)) {
   mostrarCampsManuals();
 }
 
-/** Sota les entrades: amplada efectiva, cicles i què falta o cal corregir. */
+/** Número amb 4 xifres significatives com a mínim (3 decimals com a màxim). */
+const fSig = (v) => fmt(Math.min(3, Math.max(0, 3 - Math.floor(Math.log10(v))))).format(v);
+
+/** Taules de la capacitat admissible i de la comprovació de T₁; capacitat = null les buida. */
+function pintarResultatsCapacitat(capacitat) {
+  const { T1, n1, SFmin, SHmin } = config.capacitat;
+  const taulaSeguretat = $('taula-seguretat');
+  const notaSeguretat = $('nota-seguretat');
+  taulaSeguretat.innerHTML = '';
+  notaSeguretat.textContent = '';
+  notaSeguretat.classList.remove('error');
+  $('resultats-capacitat').hidden = !capacitat;
+  if (!capacitat) {
+    if (T1 !== null) notaSeguretat.textContent = 'Es comprovarà quan hi hagi resultats de capacitat.';
+    return;
+  }
+
+  const noms = {
+    flexio1: ['Flexió del pinyó', AJUDA.flexioPinyo],
+    flexio2: ['Flexió de la roda', AJUDA.flexioRoda],
+    pitting: [`Pitting (${capacitat.rodaPitting === 0 ? 'pinyó' : 'roda'})`, AJUDA.pitting],
+  };
+  $('taula-limitacions').innerHTML = `<thead><tr><th>Limitació</th><th>F_t (N)</th><th>T₁ (N·m)</th><th></th></tr></thead><tbody>${
+    htmlFiles(capacitat.limitacions.map(({ clau, Ft, T1: T, mana }) => [
+      noms[clau][0], [fSig(Ft), fSig(T), mana ? '◀ mana' : ''], noms[clau][1], mana ? 'mana' : '',
+    ]))}</tbody>`;
+  $('taula-capacitat').innerHTML = htmlFiles([
+    ['v (m/s)', [f3(capacitat.dinamic.v)], AJUDA.velocitat],
+    ['K_v', [f3(capacitat.dinamic.Kv)], AJUDA.Kv],
+    ['F_t admissible (N)', [fSig(capacitat.Ft)], AJUDA.FtAdm],
+    ['T₁ admissible (N·m)', [fSig(capacitat.T1)], AJUDA.T1Adm, 'mana'],
+    ['T₂ admissible (N·m)', [fSig(capacitat.T2)], AJUDA.T2Adm],
+    ['P admissible (kW)', [fSig(capacitat.P)], AJUDA.PAdm, 'mana'],
+  ]);
+
+  if (T1 === null) return;
+  const minims = [SFmin, SFmin, SHmin];
+  const etiquetes = [
+    ['S_F1 (flexió del pinyó)', AJUDA.SF], ['S_F2 (flexió de la roda)', AJUDA.SF], ['S_H (pitting)', AJUDA.SH],
+  ];
+  const coeficients = coeficientsSeguretat(capacitat, T1, config.capacitat);
+  const compleix = coeficients.map((S, i) => S >= minims[i] * (1 - 1e-9));
+  taulaSeguretat.innerHTML = `<thead><tr><th>Seguretat</th><th>Obtingut</th><th>Mínim</th><th></th></tr></thead><tbody>${
+    htmlFiles(coeficients.map((S, i) => [
+      etiquetes[i][0], [f3(S), f3(minims[i]), compleix[i] ? '✓' : '✗'], etiquetes[i][1], compleix[i] ? '' : 'insuficient',
+    ]))}</tbody>`;
+  const correcte = compleix.every(Boolean);
+  notaSeguretat.classList.toggle('error', !correcte);
+  notaSeguretat.textContent = `${correcte ? 'El parell és admissible' : 'El parell supera l\'admissible'} · P = ${fSig(potencia(T1, n1))} kW`;
+}
+
+/** Dades derivades, què falta o cal corregir, avisos i resultats de la capacitat de càrrega. */
 function pintarCapacitat() {
   const nota = $('nota-capacitat');
+  const llistaAvisos = $('avisos-capacitat');
+  llistaAvisos.innerHTML = '';
   const invalid = Object.values(capEntrades).some((el) => el.classList.contains('invalid'));
   nota.classList.toggle('error', invalid);
   if (invalid || errorEntrades) {
     nota.textContent = invalid ? 'Corregeix els camps marcats en vermell.' : 'Les dades de la parella no són vàlides.';
+    pintarResultatsCapacitat(null);
     return;
   }
-  const { b1, b2, n1, hores, sigmaHlim1, sigmaHlim2 } = config.capacitat;
+  const { b1, b2, n1, hores, Qv, sigmaHlim1, sigmaHlim2 } = config.capacitat;
   const b = ampladaEfectiva(b1, b2);
   const [N1, N2] = ciclesVida({ ...parella.entrada, n1, hores });
   const milions = (N) => new Intl.NumberFormat('ca-ES', { maximumSignificantDigits: 4 }).format(N / 1e6);
   const falten = [
     [b1, 'b₁'], [sigmaHlim1, 'σ_Hlim del pinyó'], [sigmaHlim2, 'σ_Hlim de la roda'],
   ].filter(([v]) => v === null).map(([, nom]) => nom);
+  const capacitat = capacitatParella(parella, { ...config.flexio, ...config.capacitat });
+  const noAplicable = !capacitat && !falten.length;
+  nota.classList.toggle('error', noAplicable);
   nota.textContent = [
     ...(b === null ? [] : [`b = ${f3(b)} mm`]),
     `N₁ = ${milions(N1)} milions de cicles`,
     `N₂ = ${milions(N2)} milions`,
     ...(falten.length ? [`Falta: ${falten.join(', ')}`] : []),
+    ...(noAplicable ? ["Sense resultat: cal una parella sense errors (vegeu Avisos) i 1 < ε_α < 2"] : []),
   ].join(' · ');
+  if (b !== null) {
+    const avisos = avisosCapacitat({ b, d1: parella.rodes[0].d, m: parella.entrada.m, n1, Qv });
+    for (const a of avisos) llistaAvisos.append(elementAvis(a));
+  }
+  pintarResultatsCapacitat(capacitat);
 }
 
 /** Valor d'un camp: text als desplegables; als números, null si és buit i es pot deixar buit, o NaN. */

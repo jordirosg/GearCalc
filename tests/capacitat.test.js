@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   MATERIALS, TIPUS_ACER, ciclesVida, ampladaEfectiva, capacitatFlexio,
   factorVidaPitting, factorElasticitat, capacitatPitting,
+  factorDinamic, potencia, capacitatParella, coeficientsSeguretat, avisosCapacitat,
 } from '../js/capacitat.js';
 import { configPerDefecte } from '../js/configuracio.js';
 import {
@@ -198,6 +199,100 @@ test('pitting: pot limitar la roda amb la σ_HP més alta', () => {
   const { rodes: [p, r] } = capacitatPitting(parellaAmbX1(CAS), { ...DADES_H, sigmaHlim2: 700 });
   assert.ok(p.sigmaHP > r.sigmaHP);
   assert.ok(p.Ft < r.Ft);
+});
+
+/** Dades de capacitat del cas de prova, amb un mateix material a les dues rodes. */
+function dadesParella(material, canvis = {}) {
+  const { sigmaHlim, sigmaFlim, tipusAcer } = MATERIALS[material];
+  const { flexio, capacitat } = configPerDefecte();
+  return {
+    ...flexio, ...capacitat, b1: 25,
+    sigmaFlim1: sigmaFlim, sigmaFlim2: sigmaFlim, sigmaHlim1: sigmaHlim, sigmaHlim2: sigmaHlim,
+    tipusAcer1: tipusAcer, tipusAcer2: tipusAcer, ...canvis,
+  };
+}
+
+test('factor dinàmic K_v (AGMA)', () => {
+  const { v, B, A, Kv, vMax } = factorDinamic({ d1: 24.75, n1: 1500, Qv: 8 });
+  aprop(v, 1.94386, 1e-5);
+  aprop(B, 0.62996, 1e-5);
+  aprop(A, 70.7222, 1e-4);
+  aprop(Kv, 1.16757, 1e-5);
+  aprop(vMax, 28.669, 1e-3);
+  assert.ok(factorDinamic({ d1: 24.75, n1: 1500, Qv: 10 }).Kv < Kv); // més qualitat, menys K_v
+});
+
+test('capacitat de la parella: mana la força més petita', () => {
+  const parella = parellaAmbX1(CAS);
+  const c = capacitatParella(parella, dadesParella('bonificat'));
+  assert.deepEqual(c.limitacions.map(({ clau, mana }) => [clau, mana]), [['flexio1', false], ['flexio2', false], ['pitting', true]]);
+  assert.equal(c.rodaPitting, 0);
+  aprop(c.Ft, 583.0155, 1e-3);
+  aprop(c.T1, (c.Ft * 24.75) / 2000, 1e-12);
+  aprop(c.T2, (c.T1 * 26) / 11, 1e-12);
+  aprop(c.P, (c.T1 * 1500) / 9550, 1e-12);
+
+  // amb poca σ_Flim mana la flexió
+  const f = capacitatParella(parella, dadesParella('cementat', { sigmaFlim1: 100, sigmaFlim2: 200 }));
+  assert.deepEqual(f.limitacions.map(({ mana }) => mana), [true, false, false]);
+  assert.equal(f.Ft, f.flexio[0].Ft);
+
+  // b = min(b₁, b₂)
+  aprop(capacitatParella(parella, dadesParella('bonificat', { b2: 20 })).Ft, c.Ft * 0.8, 1e-9);
+});
+
+test('capacitat de la parella: amb Equi.Res., si mana la flexió, manen les dues rodes', () => {
+  const entrada = { z1: 25, z2: 40, m: 2, a: 66, joc: 0.15 };
+  const dades = dadesParella('cementat', { sigmaFlim1: 100, sigmaFlim2: 100 });
+  const [, N2] = ciclesVida({ ...entrada, ...dades });
+  const { relacio } = equilibriFlexio(parametresParella(entrada), { ...dades, N2 });
+  const c = capacitatParella(calcularParella({ ...entrada, relacio }), dades);
+  assert.deepEqual(c.limitacions.map(({ mana }) => mana), [true, true, false]);
+});
+
+test('capacitat de la parella: sense resultat si falten dades o el mètode no és aplicable', () => {
+  const parella = parellaAmbX1(CAS);
+  for (const k of ['b1', 'sigmaHlim1', 'sigmaHlim2']) {
+    assert.equal(capacitatParella(parella, dadesParella('bonificat', { [k]: null })), null, k);
+  }
+  assert.equal(capacitatParella({ ...parella, epsilonAlpha: 0.9 }, dadesParella('bonificat')), null);
+});
+
+test('càlcul invers: coeficients de seguretat a partir de les tensions', () => {
+  const dades = dadesParella('cementat', { SFmin: 1.6, SHmin: 1.1 });
+  const c = capacitatParella(parellaAmbX1(CAS), dades);
+  // amb el parell admissible, la limitació que mana té just el mínim
+  aprop(coeficientsSeguretat(c, c.T1, dades)[2], 1.1, 1e-12);
+
+  const T1 = 20;
+  const Ft = (2000 * T1) / 24.75;
+  const K = 1.25 * c.dinamic.Kv * 1.3;
+  const [SF1, SF2, SH] = coeficientsSeguretat(c, T1, dades);
+  for (const [i, SF] of [SF1, SF2].entries()) {
+    const { YF, YS, YN } = c.flexio[i];
+    aprop(SF, (425 * 2 * YN) / ((Ft / (25 * 2.25)) * YF * YS * K), 1e-9);
+  }
+  const { u, ZE, ZH, Zepsilon, rodes } = c.pitting;
+  const sigmaH = rodes[0].ZBD * ZH * ZE * Zepsilon * Math.sqrt((Ft / (24.75 * 25)) * ((u + 1) / u) * K);
+  aprop(SH, 1500 / sigmaH, 1e-9);
+  // els coeficients obtinguts no depenen dels mínims
+  const altres = { ...dades, SFmin: 1, SHmin: 2 };
+  coeficientsSeguretat(capacitatParella(parellaAmbX1(CAS), altres), T1, altres)
+    .forEach((S, i) => aprop(S, [SF1, SF2, SH][i], 1e-9));
+  aprop(potencia(95.5, 1000), 10, 1e-12);
+});
+
+test('avisos de b/d₁, b/m i velocitat', () => {
+  const base = { b: 25, d1: 24.75, m: 2.25, n1: 1500, Qv: 8 };
+  const textos = (canvis) => avisosCapacitat({ ...base, ...canvis }).map(({ text }) => text.match(/b \/ (d₁|m)|Velocitat/)[0]);
+  assert.deepEqual(textos({}), []);
+  assert.deepEqual(textos({ b: 1.2 * 24.75 }), []); // just als límits
+  assert.deepEqual(textos({ b: 18 }), []);
+  assert.deepEqual(textos({ b: 45, d1: 60 }), []);
+  assert.deepEqual(textos({ b: 30 }), ['b / d₁']);
+  assert.deepEqual(textos({ b: 17 }), ['b / m']);
+  assert.deepEqual(textos({ b: 46 }), ['b / d₁', 'b / m']);
+  assert.deepEqual(textos({ n1: 25000 }), ['Velocitat']);
 });
 
 test('n₁ i hores per defecte no canvien el repartiment inicial (abans, N₂ = 10⁸)', () => {

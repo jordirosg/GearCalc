@@ -168,6 +168,16 @@
           <label>S_Fmin (flexió)<input id="cap-SFmin" type="number" min="0" step="any" inputmode="decimal"></label>
         </div>
         <p class="nota" id="nota-capacitat" role="status"></p>
+        <ul id="avisos-capacitat" class="avisos"></ul>
+        <div id="resultats-capacitat" hidden>
+          <h3>Parell i potència admissibles</h3>
+          <table class="taula" id="taula-limitacions"></table>
+          <table class="taula" id="taula-capacitat"></table>
+        </div>
+        <h3>Comprovació d'un parell</h3>
+        <label>Parell al pinyó T₁ (N·m)<input id="cap-T1" type="number" min="0" step="any" inputmode="decimal" placeholder="opcional" title="Parell nominal, sense K_A"></label>
+        <table class="taula taula-seguretat" id="taula-seguretat"></table>
+        <p class="nota" id="nota-seguretat" role="status"></p>
       </details>
     </section>
 

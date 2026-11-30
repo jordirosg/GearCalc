@@ -33,7 +33,7 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
     surten dels desplaçaments de joc nul amb la mateixa s_b1 / s_b2. El dibuix gira la roda perquè toquin els flancs actius.
 - **Perfil de la dent generat per tall**: la cremallera ISO 53 rodola sobre la peça en brut i el
   perfil és la traça que hi deixa l'eina (evolvent, acord de peu i soscavament inclosos).
-- **Capacitat de càrrega** (bloc plegable; de moment, la pantalla només en recull les dades): amplades b₁ i b₂
+- **Capacitat de càrrega** (bloc plegable; ISO 6336, mètode simplificat): amplades b₁ i b₂
   (b = min(b₁, b₂); sense b₂, b₂ = b₁), velocitat n₁, hores de vida (N₁ = 60 n₁ h, N₂ = N₁ z₁ / z₂),
   material de cada roda (típic o manual: σ_Hlim, σ_Flim, corbes de vida, E i ν), K_A, K_Hβ = K_Fβ,
   K_Hα = K_Fα, S_Hmin, S_Fmin i qualitat Q_v (AGMA, de 5 a 11). Les dades es desen al navegador.
@@ -45,6 +45,12 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
     F_t = (σ_HP / (Z_H · Z_E · Z_ε · Z_B,D))² · d₁ · b · u / (u + 1) / (K_A · K_v · K_Hβ · K_Hα) per a
     cada roda, amb Z_B al pinyó i Z_D a la roda. Z_N depèn del tipus d'acer i a vida llarga val 1
     (només en condicions òptimes; si no, baixa fins a 0,85 a 10¹⁰ cicles).
+  - **Resultat** (`capacitatParella`): K_v segons l'AGMA, taula de les tres limitacions (flexió del
+    pinyó, flexió de la roda i pitting) amb la que mana, i F_t, T₁, T₂ i P admissibles. Si dues
+    limitacions empaten (p. ex. les dues flexions amb Equi.Res.), es marquen totes dues. No n'hi ha
+    si la parella té errors o si no es compleix 1 < ε_α < 2.
+  - **Càlcul invers** (`coeficientsSeguretat`): S_F1, S_F2 i S_H amb un parell T₁ entrat.
+  - Avisos propis si b / d₁ > 1,2, si b / m és fora de 8–20 o si la velocitat supera la de la corba de K_v.
 - **Resultats** (amb explicació de cada fila): diàmetres d, d_b, d_w, d_a, d_f, de forma i d'inici
   de contacte; gruixos s, s_b, s_w, s_a; grau de recobriment ε_α; joc de fons al peu de cada roda
   (separació entre el seu fons i el cap de la conjugada); lliscament específic als extrems del contacte.
@@ -140,7 +146,7 @@ css/styles.css        estils (temes clar i fosc)
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/flexio.js          equilibri de resistència a flexió (ISO 6336-3)
-js/capacitat.js       capacitat de càrrega (ISO 6336): materials, cicles, flexió i pitting
+js/capacitat.js       capacitat de càrrega (ISO 6336): materials, flexió, pitting, parell i potència
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfics d'equilibri de flexió i de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors

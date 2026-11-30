@@ -43,7 +43,8 @@ test('capacitat: valors per defecte i validació', () => {
   const defecte = configPerDefecte().capacitat;
   for (const [k, v] of Object.entries(defecte)) assert.ok(capacitatValid(k, v), k);
   assert.deepEqual([defecte.b1, defecte.b2, defecte.KA, defecte.Kbeta, defecte.Kalpha], [null, null, 1.25, 1.3, 1]);
-  assert.deepEqual([defecte.SHmin, defecte.SFmin, defecte.Qv], [1, 1.4, 8]);
+  assert.deepEqual([defecte.SHmin, defecte.SFmin, defecte.Qv, defecte.T1], [1, 1.4, 8, null]);
+  assert.deepEqual([capacitatValid('T1', 12.5), capacitatValid('T1', 0)], [true, false]);
   const incorrectes = [
     ['b1', 0], ['b1', undefined], ['n1', null], ['hores', -1], ['KA', 0.9], ['Qv', 12], ['Qv', 7.5],
     ['nu1', 0.5], ['E2', 0], ['material1', 'toString'], ['tipusAcer2', 'manual'], ['sigmaHlim1', '730'],

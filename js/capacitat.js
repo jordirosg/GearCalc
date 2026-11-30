@@ -1,5 +1,6 @@
 // Capacitat de càrrega de la parella (ISO 6336, mètode simplificat, dentat recte).
-// Funcions pures: sense accés al DOM. Longituds en mm, forces en N, tensions en MPa, velocitats en rpm.
+// Funcions pures: sense accés al DOM. Longituds en mm, forces en N, tensions en MPa, velocitats
+// de gir en rpm, parells en N·m i potències en kW.
 import { factorsFlexio, factorVida, tensionsAdmissibles } from './flexio.js';
 
 /** Factor de correcció de tensions Y_ST: σ_Flim és la tensió nominal de les provetes de la ISO 6336. */
@@ -139,4 +140,94 @@ export function capacitatPitting(parella, dades) {
       resultat(N2, Math.max(1, M(1, 0)), dades.sigmaHlim2, dades.tipusAcer2),
     ],
   };
+}
+
+/**
+ * Factor dinàmic K_v (AGMA, qualitat Q_v de 5 a 11).
+ * Retorna { v, B, A, Kv, vMax }: v és la velocitat tangencial (m/s) sobre el diàmetre de
+ * referència d1 i vMax la velocitat màxima de la corba de Q_v.
+ */
+export function factorDinamic({ d1, n1, Qv }) {
+  const v = (Math.PI * d1 * n1) / 60000;
+  const B = 0.25 * (12 - Qv) ** (2 / 3);
+  const A = 50 + 56 * (1 - B);
+  return { v, B, A, Kv: ((A + Math.sqrt(200 * v)) / A) ** B, vMax: (A + Qv - 3) ** 2 / 200 };
+}
+
+/** Parell al pinyó T₁ (N·m) d'una força tangencial Ft sobre el diàmetre de referència d1. */
+const parellPinyo = (Ft, d1) => (Ft * d1) / 2000;
+
+/** Potència (kW) d'un parell T1 al pinyó, que gira a n1. */
+export const potencia = (T1, n1) => (T1 * n1) / 9550;
+
+/**
+ * Capacitat de càrrega de la parella: la limiten la flexió de cada roda i el pitting.
+ * dades: les de capacitatFlexio i capacitatPitting, menys b, N2 i Kv (es calculen aquí), amb
+ * b1, b2, n1, hores i Qv.
+ * Retorna null si falta b1 o algun σ_Hlim, o si el mètode no és aplicable. Si no:
+ *   b, dinamic (factorDinamic), flexio (capacitatFlexio), pitting (capacitatPitting)
+ *   limitacions: [flexió del pinyó, flexió de la roda, pitting], cadascuna { clau, Ft, T1, mana };
+ *     mana indica les que limiten (més d'una si empaten, amb un marge del 0,01 %: Equi.Res.)
+ *   rodaPitting: roda que limita el pitting (0 = pinyó, 1 = roda)
+ *   Ft, T1, T2, P: valors admissibles de la parella (sense pèrdues)
+ */
+export function capacitatParella(parella, dades) {
+  const { b1, b2, n1, hores, Qv } = dades;
+  const b = ampladaEfectiva(b1, b2);
+  if (b === null || dades.sigmaHlim1 === null || dades.sigmaHlim2 === null) return null;
+  const { z1, z2 } = parella.entrada;
+  const d1 = parella.rodes[0].d;
+  const dinamic = factorDinamic({ d1, n1, Qv });
+  const [, N2] = ciclesVida({ z1, z2, n1, hores });
+  const completes = { ...dades, b, N2, Kv: dinamic.Kv };
+  const flexio = capacitatFlexio(parella, completes);
+  const pitting = capacitatPitting(parella, completes);
+  if (!flexio || !pitting) return null;
+
+  const rodaPitting = pitting.rodes[0].Ft <= pitting.rodes[1].Ft ? 0 : 1;
+  const forces = [
+    ['flexio1', flexio[0].Ft], ['flexio2', flexio[1].Ft], ['pitting', pitting.rodes[rodaPitting].Ft],
+  ];
+  const Ft = Math.min(...forces.map(([, F]) => F));
+  const T1 = parellPinyo(Ft, d1);
+  return {
+    b,
+    dinamic,
+    flexio,
+    pitting,
+    limitacions: forces.map(([clau, F]) => ({
+      clau, Ft: F, T1: parellPinyo(F, d1), mana: F <= Ft * (1 + 1e-4),
+    })),
+    rodaPitting,
+    Ft,
+    T1,
+    T2: (T1 * z2) / z1,
+    P: potencia(T1, n1),
+  };
+}
+
+/**
+ * Càlcul invers: coeficients de seguretat [S_F1, S_F2, S_H] amb un parell T1 al pinyó.
+ * capacitat: resultat de capacitatParella calculat amb els mateixos SFmin i SHmin.
+ * La tensió de flexió és proporcional a la força, i la pressió de contacte, a la seva arrel.
+ */
+export function coeficientsSeguretat({ limitacions }, T1, { SFmin, SHmin }) {
+  const [f1, f2, h] = limitacions;
+  return [(SFmin * f1.T1) / T1, (SFmin * f2.T1) / T1, SHmin * Math.sqrt(h.T1 / T1)];
+}
+
+/**
+ * Avisos de proporcions i velocitat: b / d₁ > 1,2, b / m fora de 8–20 i velocitat més gran que
+ * la de la corba de K_v. b és l'amplada efectiva. Retorna [{ nivell, text }].
+ */
+export function avisosCapacitat({ b, d1, m, n1, Qv }) {
+  const dec = (valor, n) => valor.toFixed(n).replace('.', ',');
+  const tol = 1e-9; // errors d'arrodoniment just al límit
+  const avisos = [];
+  const avisar = (text) => avisos.push({ nivell: 'avis', text });
+  if (b / d1 > 1.2 + tol) avisar(`Dent massa ampla pel diàmetre: b / d₁ = ${dec(b / d1, 3)} > 1,2.`);
+  if (b / m < 8 - tol || b / m > 20 + tol) avisar(`Amplada fora del marge recomanat: b / m = ${dec(b / m, 2)} (de 8 a 20).`);
+  const { v, vMax } = factorDinamic({ d1, n1, Qv });
+  if (v > vMax) avisar(`Velocitat massa alta per a Q_v = ${Qv}: ${dec(v, 1)} m/s (màxim ${dec(vMax, 1)} m/s). K_v no és fiable.`);
+  return avisos;
 }

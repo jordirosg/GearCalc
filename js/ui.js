@@ -70,6 +70,8 @@ const capes = { primitives: true, base: true, linia: false, contacte: true }; //
 
 const llenc = $('llenc');
 const ctx = llenc.getContext('2d');
+const LLETRA = getComputedStyle(document.body).fontFamily; // la mateixa a la pàgina, al llenç i als gràfics
+if (window.Chart) window.Chart.defaults.font.family = LLETRA;
 const grafic = crearGraficLliscament($('grafic-lliscament'));
 const graficFlexio = crearGraficFlexio($('grafic-flexio'));
 
@@ -1078,7 +1080,7 @@ function pintar(t) {
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = color;
-        ctx.font = '12px system-ui, sans-serif';
+        ctx.font = `12px ${LLETRA}`;
         ctx.textAlign = alineacio;
         ctx.textBaseline = 'bottom';
         ctx.fillText(text, ox + s * x, oy - s * y - 3);
@@ -1337,6 +1339,8 @@ window.addEventListener('resize', () => {
 
 aplicarTema();
 recalcular({ encaixar: true, equilibrar: true });
+// el llenç i els gràfics no es repinten sols quan es carrega la lletra
+document.fonts.load(`12px ${LLETRA}`).then(aplicarTema).catch(() => { /* es queda la lletra del sistema */ });
 
 // ---------------------------------------------------------------- PWA
 if ('serviceWorker' in navigator) {

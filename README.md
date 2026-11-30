@@ -169,11 +169,26 @@ Comproven, entre d'altres: el repartiment de desplaçaments, el joc nul, el joc 
 perfil, que la dent tallada no penetra la cremallera, que la traça de l'eina coincideix amb
 l'evolvent i la trocoide analítiques, i que els punts de contacte cauen sobre les dues involutes.
 
+## Lletra
+
+La interfície fa servir **TikTok Sans** (SIL Open Font License 1.1, `css/lletra/OFL.txt`), allotjada amb
+l'aplicació. `TikTokSans.woff2` és una versió modificada de l'original de
+[Google Fonts](https://github.com/google/fonts/tree/main/ofl/tiktoksans) (versió 4.000): inclinada 2°, amb
+els pesos de 400 a 700 i només els caràcters llatins, grecs, subíndexs i símbols que calen. Les icones i √
+surten amb la lletra del sistema. Es genera amb fontTools (`pip install fonttools brotli`):
+
+```sh
+fonttools varLib.instancer "TikTokSans[opsz,slnt,wdth,wght].ttf" slnt=-2 opsz=14 wdth=100 wght=400:700 -o inclinada.ttf
+fonttools subset inclinada.ttf --flavor=woff2 --layout-features+=tnum --output-file=TikTokSans.woff2 \
+  --unicodes=U+20-7E,U+A0-17F,U+370-3FF,U+2010-203A,U+2070-209F,U+20AC,U+2190-2193,U+2200-22FF,U+25A0-25FF
+```
+
 ## Estructura
 
 ```
 index.html            pàgina única: llenç a pantalla completa i calaix d'entrada
 css/styles.css        estils (temes clar i fosc)
+css/lletra/           lletra de la interfície: TikTok Sans i la seva llicència (OFL); el PDF fa servir DejaVu Sans
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/flexio.js          equilibri de resistència a flexió (ISO 6336-3)

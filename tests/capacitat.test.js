@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MATERIALS, TIPUS_ACER, ciclesVida, ampladaEfectiva, capacitatFlexio,
+  factorVidaPitting, factorElasticitat, capacitatPitting,
 } from '../js/capacitat.js';
 import { configPerDefecte } from '../js/configuracio.js';
 import {
@@ -117,6 +118,86 @@ test('secció crítica: s_F coincideix amb la tangent a 30° de la trocoide de l
       assert.ok(candidats.some((s) => Math.abs(s - sF) < 1e-4), `${perfil}, z = ${z}: ${sF} no és a [${candidats}]`);
     }
   }
+});
+
+const DADES_H = {
+  ...DADES, sigmaHlim1: 730, sigmaHlim2: 730, E1: 206000, nu1: 0.3, E2: 206000, nu2: 0.3, SHmin: 1,
+};
+
+test('factor de vida a pitting Z_N', () => {
+  for (const tipus of ['bonificat', 'cementat']) {
+    assert.equal(factorVidaPitting(1e5, tipus), 1.6);
+    aprop(factorVidaPitting(5e6, tipus), 10 ** 0.0756, 1e-12);
+    assert.equal(factorVidaPitting(5e7, tipus), 1);
+  }
+  assert.equal(factorVidaPitting(1e5, 'nitrurat'), 1.3);
+  aprop(factorVidaPitting(2e5, 'nitrurat'), 10 ** 0.0875, 1e-12);
+  assert.equal(factorVidaPitting(2e6, 'nitrurat'), 1);
+  for (const tipus of TIPUS_ACER) {
+    assert.equal(factorVidaPitting(1e10, tipus), 1);
+    let previ = Infinity; // mai no augmenta amb els cicles
+    for (let e = 4; e <= 10; e += 0.01) {
+      const ZN = factorVidaPitting(10 ** e, tipus);
+      assert.ok(ZN <= previ, `${tipus}, N = 10^${e}`);
+      previ = ZN;
+    }
+  }
+});
+
+test('factor d\'elasticitat Z_E', () => {
+  aprop(factorElasticitat(DADES_H), 189.8, 0.05);
+  const mixt = { E1: 206000, nu1: 0.3, E2: 103000, nu2: 0.3 }; // 1/E: 1 + 2 en lloc de 1 + 1
+  aprop(factorElasticitat(mixt) / factorElasticitat(DADES_H), Math.sqrt(2 / 3), 1e-12);
+});
+
+test('pitting: valors intermedis i força admissible del cas de prova', () => {
+  const parella = parellaAmbX1(CAS);
+  const { u, ZE, ZH, Zepsilon, rodes } = capacitatPitting(parella, DADES_H);
+  aprop(u, 26 / 11, 1e-12);
+  aprop(ZH, 2.22709, 1e-5);
+  aprop(Zepsilon, 0.95327, 1e-5);
+  aprop(rodes[0].ZBD, 1.13575, 1e-5);
+  assert.equal(rodes[1].ZBD, 1); // M₂ = 0,915
+  for (const { ZBD, ZN, sigmaHP, Ft } of rodes) {
+    assert.equal(ZN, 1);
+    assert.equal(sigmaHP, 730);
+    // a la força admissible, la pressió de contacte és just σ_HP
+    const sigmaH0 = ZH * ZE * Zepsilon * Math.sqrt((Ft / (24.75 * 25)) * ((u + 1) / u));
+    aprop(ZBD * sigmaH0 * Math.sqrt(1.25 * 1.3), sigmaHP, 1e-9);
+  }
+  const ambKv = capacitatPitting(parella, { ...DADES_H, Kv: 1.2 });
+  aprop(ambKv.rodes[0].Ft, rodes[0].Ft / 1.2, 1e-9);
+  assert.equal(capacitatPitting({ ...parella, epsilonAlpha: 2 }, DADES_H), null);
+});
+
+test('pitting: Z_B i Z_D coincideixen amb els radis de curvatura', () => {
+  const casos = [
+    CAS,
+    { z1: 17, z2: 40, m: 2, a: 58, x1: 0.3, joc: 0.15 },
+    { z1: 20, z2: 20, m: 2, a: 40.5, x1: 0.25, perfil: 'D' },
+    { z1: 26, z2: 11, m: 2.25, a: 43, x1: 0.215 }, // el pinyó és la roda gran: mana Z_D
+  ];
+  const obtinguts = [];
+  for (const cas of casos) {
+    const parella = parellaAmbX1(cas);
+    const { gA, gE, T1T2, alphaW } = parella;
+    const pb = Math.PI * cas.m * Math.cos(parella.entrada.alpha);
+    const rho1C = (parella.rodes[0].dw / 2) * Math.sin(alphaW);
+    // la pressió és proporcional a √(1/ρ₁ + 1/ρ₂), i ρ₁ + ρ₂ = T₁T₂
+    const Z = (rho1) => Math.max(1, Math.sqrt((rho1C * (T1T2 - rho1C)) / (rho1 * (T1T2 - rho1))));
+    const { rodes } = capacitatPitting(parella, DADES_H);
+    aprop(rodes[0].ZBD, Z(gE - pb), 1e-9, 'Z_B');
+    aprop(rodes[1].ZBD, Z(gA + pb), 1e-9, 'Z_D');
+    obtinguts.push(rodes.map(({ ZBD }) => ZBD));
+  }
+  aprop(obtinguts[3][1], obtinguts[0][0], 1e-3, 'parella intercanviada');
+});
+
+test('pitting: pot limitar la roda amb la σ_HP més alta', () => {
+  // la roda té menys σ_HP, però Z_B fa que limiti el pinyó
+  const { rodes: [p, r] } = capacitatPitting(parellaAmbX1(CAS), { ...DADES_H, sigmaHlim2: 700 });
+  assert.ok(p.sigmaHP > r.sigmaHP);
+  assert.ok(p.Ft < r.Ft);
 });
 
 test('n₁ i hores per defecte no canvien el repartiment inicial (abans, N₂ = 10⁸)', () => {

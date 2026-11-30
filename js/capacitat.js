@@ -72,3 +72,71 @@ export function capacitatFlexio(parella, dades) {
     };
   });
 }
+
+/** Z_N de cada tipus d'acer: ZNmax fins a 10⁵ cicles, (Nlim / N)^exponent fins a Nlim i 1 per sobre. */
+const VIDA_PITTING = Object.freeze({
+  bonificat: Object.freeze({ ZNmax: 1.6, Nlim: 5e7, exponent: 0.0756 }),
+  nitrurat: Object.freeze({ ZNmax: 1.3, Nlim: 2e6, exponent: 0.0875 }), // acer de nitruració, en gas
+  cementat: Object.freeze({ ZNmax: 1.6, Nlim: 5e7, exponent: 0.0756 }),
+});
+
+/**
+ * Factor de vida a pressió superficial Z_N de l'acer per a N cicles. Z_N = 1 a vida llarga només
+ * val amb lubricació, material i fabricació òptims; si no, baixa fins a 0,85 a 10¹⁰ cicles.
+ */
+export function factorVidaPitting(N, tipusAcer) {
+  const { ZNmax, Nlim, exponent } = VIDA_PITTING[tipusAcer];
+  if (N <= 1e5) return ZNmax;
+  return N <= Nlim ? Math.min(ZNmax, (Nlim / N) ** exponent) : 1;
+}
+
+/** Factor d'elasticitat Z_E (√MPa): 189,8 per a acer/acer (E = 206 000 MPa i ν = 0,3). */
+export function factorElasticitat({ E1, nu1, E2, nu2 }) {
+  return 1 / Math.sqrt(Math.PI * ((1 - nu1 ** 2) / E1 + (1 - nu2 ** 2) / E2));
+}
+
+/**
+ * Resistència a pressió superficial (pitting) de cada roda (ISO 6336-2, dentat recte).
+ * Z_H dona la pressió al punt primitiu; Z_B (pinyó) i Z_D (roda) la passen al punt interior
+ * d'engranament simple si allà és més alta. Z_L = Z_v = Z_R = Z_W = Z_X = 1.
+ * parella: resultat de calcularParella. dades:
+ *   b (amplada efectiva), sigmaHlim1, sigmaHlim2, tipusAcer1, tipusAcer2, E1, nu1, E2, nu2,
+ *   SHmin, N2 (cicles de la roda), KA, Kv, Kbeta (K_Hβ) i Kalpha (K_Hα)
+ * Retorna { u, ZE, ZH, Zepsilon, rodes: [pinyó, roda] } o null si el mètode no és aplicable.
+ * De cada roda: { N, ZBD (Z_B o Z_D), ZN, sigmaHP, Ft }, on Ft és la força tangencial admissible
+ * sobre el diàmetre de referència. La limitació de la parella és la Ft més petita.
+ */
+export function capacitatPitting(parella, dades) {
+  if (!metodeAplicable(parella)) return null;
+  const { z1, z2, alpha } = parella.entrada;
+  const { rodes, alphaW, epsilonAlpha } = parella;
+  const { b, N2, SHmin, KA, Kv, Kbeta, Kalpha } = dades;
+  const u = z2 / z1;
+  const ZE = factorElasticitat(dades);
+  const ZH = Math.sqrt((2 * Math.cos(alphaW)) / (Math.cos(alpha) ** 2 * Math.sin(alphaW)));
+  const Zepsilon = Math.sqrt((4 - epsilonAlpha) / 3);
+
+  const pas = rodes.map(({ z }) => (2 * Math.PI) / z);
+  const tanCap = rodes.map(({ da, db }) => Math.sqrt((da / db) ** 2 - 1));
+  // M₁ (i = 0) o M₂ (i = 1); j és l'altra roda
+  const M = (i, j) => Math.tan(alphaW)
+    / Math.sqrt((tanCap[i] - pas[i]) * (tanCap[j] - (epsilonAlpha - 1) * pas[j]));
+
+  const resultat = (N, ZBD, sigmaHlim, tipusAcer) => {
+    const ZN = factorVidaPitting(N, tipusAcer);
+    const sigmaHP = (sigmaHlim * ZN) / SHmin;
+    const Ft = ((sigmaHP / (ZH * ZE * Zepsilon * ZBD)) ** 2 * rodes[0].d * b * u)
+      / ((u + 1) * KA * Kv * Kbeta * Kalpha);
+    return { N, ZBD, ZN, sigmaHP, Ft };
+  };
+  return {
+    u,
+    ZE,
+    ZH,
+    Zepsilon,
+    rodes: [
+      resultat((N2 * z2) / z1, Math.max(1, M(0, 1)), dades.sigmaHlim1, dades.tipusAcer1),
+      resultat(N2, Math.max(1, M(1, 0)), dades.sigmaHlim2, dades.tipusAcer2),
+    ],
+  };
+}

@@ -41,6 +41,10 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
   - **Flexió** (`capacitatFlexio`, ISO 6336-3, mètode B, sense Y_ε): σ_FP = σ_Flim · Y_ST · Y_N / S_Fmin
     i F_t = σ_FP · b · m / (Y_F · Y_S · K_A · K_v · K_Fβ · K_Fα) per a cada roda. Fins a 3·10⁶ cicles,
     Y_N depèn del tipus d'acer (també a Equi.Res.).
+  - **Pitting** (`capacitatPitting`, ISO 6336-2): σ_HP = σ_Hlim · Z_N / S_Hmin i
+    F_t = (σ_HP / (Z_H · Z_E · Z_ε · Z_B,D))² · d₁ · b · u / (u + 1) / (K_A · K_v · K_Hβ · K_Hα) per a
+    cada roda, amb Z_B al pinyó i Z_D a la roda. Z_N depèn del tipus d'acer i a vida llarga val 1
+    (només en condicions òptimes; si no, baixa fins a 0,85 a 10¹⁰ cicles).
 - **Resultats** (amb explicació de cada fila): diàmetres d, d_b, d_w, d_a, d_f, de forma i d'inici
   de contacte; gruixos s, s_b, s_w, s_a; grau de recobriment ε_α; joc de fons al peu de cada roda
   (separació entre el seu fons i el cap de la conjugada); lliscament específic als extrems del contacte.
@@ -136,7 +140,7 @@ css/styles.css        estils (temes clar i fosc)
 js/ui.js              interfície: entrades, resultats, dibuix i navegació
 js/geometry.js        càlculs purs: parella, tall per cremallera, contorns, contacte, lliscament
 js/flexio.js          equilibri de resistència a flexió (ISO 6336-3)
-js/capacitat.js       capacitat de càrrega (ISO 6336): materials, cicles i flexió
+js/capacitat.js       capacitat de càrrega (ISO 6336): materials, cicles, flexió i pitting
 js/generacio.js       vista de generació (ventall i animació del tall)
 js/charts.js          gràfics d'equilibri de flexió i de lliscament específic (Chart.js des del CDN)
 js/configuracio.js    configuració: valors per defecte, tema i colors

@@ -21,9 +21,12 @@ export const MATERIALS = Object.freeze({
   cementat: Object.freeze({ tipusAcer: 'cementat', sigmaHlim: 1500, sigmaFlim: 425, E: 206000, nu: 0.3 }),
 });
 
-/** Cicles de càrrega [N₁, N₂] en la vida demanada: N₁ = 60 n₁ h i N₂ = N₁ z₁ / z₂. */
-export function ciclesVida({ z1, z2, n1, hores }) {
-  const N1 = 60 * n1 * hores;
+/**
+ * Cicles de càrrega [N₁, N₂] en la vida demanada: N₁ = 60 n₁ h · us / 100 i N₂ = N₁ z₁ / z₂.
+ * us és el % de les hores en què la parella (la marxa) transmet la potència.
+ */
+export function ciclesVida({ z1, z2, n1, hores, us = 100 }) {
+  const N1 = (60 * n1 * hores * us) / 100;
   return [N1, (N1 * z1) / z2];
 }
 
@@ -163,7 +166,7 @@ export const potencia = (T1, n1) => (T1 * n1) / 9550;
 /**
  * Capacitat de càrrega de la parella: la limiten la flexió de cada roda i el pitting.
  * dades: les de capacitatFlexio i capacitatPitting, menys b, N2 i Kv (es calculen aquí), amb
- * b1, b2, n1, hores i Qv.
+ * b1, b2, n1, hores, us i Qv.
  * Retorna null si falta b1 o algun σ_Hlim, o si el mètode no és aplicable. Si no:
  *   b, dinamic (factorDinamic), flexio (capacitatFlexio), pitting (capacitatPitting)
  *   limitacions: [flexió del pinyó, flexió de la roda, pitting], cadascuna { clau, Ft, T1, mana };
@@ -172,13 +175,13 @@ export const potencia = (T1, n1) => (T1 * n1) / 9550;
  *   Ft, T1, T2, P: valors admissibles de la parella (sense pèrdues)
  */
 export function capacitatParella(parella, dades) {
-  const { b1, b2, n1, hores, Qv } = dades;
+  const { b1, b2, n1, hores, us, Qv } = dades;
   const b = ampladaEfectiva(b1, b2);
   if (b === null || dades.sigmaHlim1 === null || dades.sigmaHlim2 === null) return null;
   const { z1, z2 } = parella.entrada;
   const d1 = parella.rodes[0].d;
   const dinamic = factorDinamic({ d1, n1, Qv });
-  const [, N2] = ciclesVida({ z1, z2, n1, hores });
+  const [, N2] = ciclesVida({ z1, z2, n1, hores, us });
   const completes = { ...dades, b, N2, Kv: dinamic.Kv };
   const flexio = capacitatFlexio(parella, completes);
   const pitting = capacitatPitting(parella, completes);
@@ -216,21 +219,22 @@ export function coeficientsSeguretat({ limitacions }, T1, { SFmin, SHmin }) {
   return [(SFmin * f1.T1) / T1, (SFmin * f2.T1) / T1, SHmin * Math.sqrt(h.T1 / T1)];
 }
 
+/** Amplades de dent habituals (mm) als canvis de marxes de motocicleta. */
+export const AMPLADES = Object.freeze({ min: 8, max: 15 });
+
 /**
- * Avisos de proporcions i velocitat: b / d₁ > 1,2, b / m fora de 8–20 i velocitat més gran que
+ * Avisos de proporcions i velocitat: b / d₁ > 1,2, b fora d'AMPLADES i velocitat més gran que
  * la de la corba de K_v. b és l'amplada efectiva. Retorna [{ nivell, text }].
  */
-export function avisosCapacitat({ b, d1, m, n1, Qv }) {
+export function avisosCapacitat({ b, d1, n1, Qv }) {
   const dec = (valor, n) => valor.toFixed(n).replace('.', ',');
   const tol = 1e-9; // errors d'arrodoniment just al límit
   const avisos = [];
   const avisar = (text) => avisos.push({ nivell: 'avis', text });
   if (b / d1 > 1.2 + tol) avisar(`Dent massa ampla pel diàmetre: b / d₁ = ${dec(b / d1, 3)} > 1,2.`);
-  // el límit que no es compleix, en mm i sense zeros finals
-  const limit = (k) => String(Number((k * m).toFixed(3))).replace('.', ',');
-  const avisarAmplada = (text) => avisar(`Amplada fora del marge recomanat: b / m = ${dec(b / m, 2)} (${text} mm).`);
-  if (b / m < 8 - tol) avisarAmplada(`b >= ${limit(8)}`);
-  else if (b / m > 20 + tol) avisarAmplada(`b <= ${limit(20)}`);
+  const avisarAmplada = (text) => avisar(`Amplada fora del marge recomanat: b = ${String(b).replace('.', ',')} mm (${text} mm).`);
+  if (b < AMPLADES.min) avisarAmplada(`b >= ${AMPLADES.min}`);
+  else if (b > AMPLADES.max) avisarAmplada(`b <= ${AMPLADES.max}`);
   const { v, vMax } = factorDinamic({ d1, n1, Qv });
   if (v > vMax) avisar(`Velocitat massa alta per a Q_v = ${Qv}: ${dec(v, 1)} m/s (màxim ${dec(vMax, 1)} m/s). K_v no és fiable.`);
   return avisos;

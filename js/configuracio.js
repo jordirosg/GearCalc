@@ -48,14 +48,17 @@ export const CORBES_YN = Object.freeze(['limitat', 'durabilitat', 'cap']);
 export const CONFIG_PER_DEFECTE = Object.freeze({
   valors: Object.freeze({ z1: 17, z2: 40, m: 2, a: 58, perfil: 'A', joc: 0.15 }),
   // σ_Flim (MPa; s'entra al bloc Capacitat de càrrega), corba Y_N i s_a mínim (× m; limita Equi.Res.)
-  flexio: Object.freeze({ sigmaFlim1: 300, sigmaFlim2: 300, corbaYN: 'limitat', saMin: 0.3 }),
+  flexio: Object.freeze({ sigmaFlim1: 425, sigmaFlim2: 425, corbaYN: 'limitat', saMin: 0.3 }),
   // capacitat de càrrega. b1, b2, σ_Hlim i T1 poden ser null (sense entrar; sense b2, b2 = b1).
   // T1 (N·m) és el parell que es comprova (càlcul invers).
+  // us: % de les hores en què treballa aquesta marxa (la parella)
+  // n1, hores i material (cementat, SCM415H), per a un canvi de marxes de motocicleta: motor a 6000 rpm amb reducció primària
+  // de 3, i vida de 100 000 km a 100 km/h de mitjana
   // material: clau de MATERIALS o 'manual'. Kbeta = K_Hβ = K_Fβ; Kalpha = K_Hα = K_Fα
   capacitat: Object.freeze({
-    b1: null, b2: null, n1: 1500, hores: 10000,
-    material1: 'bonificat', tipusAcer1: 'bonificat', sigmaHlim1: 730, E1: 206000, nu1: 0.3,
-    material2: 'bonificat', tipusAcer2: 'bonificat', sigmaHlim2: 730, E2: 206000, nu2: 0.3,
+    b1: null, b2: null, n1: 2000, hores: 1000, us: 100,
+    material1: 'cementat', tipusAcer1: 'cementat', sigmaHlim1: 1500, E1: 206000, nu1: 0.3,
+    material2: 'cementat', tipusAcer2: 'cementat', sigmaHlim2: 1500, E2: 206000, nu2: 0.3,
     KA: 1.25, Kbeta: 1.3, Kalpha: 1, SHmin: 1, SFmin: 1.4, Qv: 8, T1: null,
   }),
   tema: 'sistema',
@@ -90,6 +93,7 @@ export function capacitatValid(k, v) {
   if (/^material[12]$/.test(k)) return v === 'manual' || Object.keys(MATERIALS).includes(v);
   if (/^tipusAcer[12]$/.test(k)) return TIPUS_ACER.includes(v);
   if (!Number.isFinite(v)) return false;
+  if (k === 'us') return v > 0 && v <= 100;
   if (/^nu[12]$/.test(k)) return v >= 0 && v < 0.5;
   if (k === 'Qv') return Number.isInteger(v) && v >= 5 && v <= 11; // corbes de K_v de l'AGMA
   if (['KA', 'Kbeta', 'Kalpha'].includes(k)) return v >= 1;
@@ -128,8 +132,11 @@ export function normalitzarConfig(brut) {
   const cap = brut.capacitat || {};
   for (const k of Object.keys(c.capacitat)) if (capacitatValid(k, cap[k])) c.capacitat[k] = cap[k];
   for (const i of [1, 2]) {
-    const material = c.capacitat[`material${i}`];
-    if (!brut.capacitat && c.flexio[`sigmaFlim${i}`] !== MATERIALS[material].sigmaFlim) {
+    let material = c.capacitat[`material${i}`];
+    const sigmaFlim = c.flexio[`sigmaFlim${i}`];
+    // abans de la capacitat de càrrega, el σ_Flim per defecte era el del bonificat
+    if (!brut.capacitat && sigmaFlim === MATERIALS.bonificat.sigmaFlim) material = 'bonificat';
+    if (!brut.capacitat && sigmaFlim !== MATERIALS[material].sigmaFlim) {
       // configuració anterior a la capacitat de càrrega, amb un σ_Flim propi: es conserva, amb
       // la corba Y_N que s'aplicava (cementat). El σ_Hlim no se sap i s'ha d'entrar
       Object.assign(c.capacitat, {

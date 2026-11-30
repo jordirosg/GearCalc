@@ -318,8 +318,8 @@ function pintarFabricacio() {
 /** Material i vida de la capacitat de càrrega, en les unitats de flexio.js. */
 function materialFlexio({ z1, z2 }) {
   const { sigmaFlim1, sigmaFlim2, corbaYN } = config.flexio;
-  const { n1, hores, tipusAcer1, tipusAcer2 } = config.capacitat;
-  const [, N2] = ciclesVida({ z1, z2, n1, hores });
+  const { n1, hores, us, tipusAcer1, tipusAcer2 } = config.capacitat;
+  const [, N2] = ciclesVida({ z1, z2, n1, hores, us });
   return { sigmaFlim1, sigmaFlim2, tipusAcer1, tipusAcer2, N2, corbaYN };
 }
 
@@ -491,7 +491,7 @@ const capEntrades = Object.fromEntries(
 );
 const grupCapacitat = (k) => (k in config.flexio ? config.flexio : config.capacitat);
 // dades que canvien l'equilibri de flexió (a més del material)
-const EQUILIBREN = /^((sigmaFlim|tipusAcer)[12]|n1|hores)$/;
+const EQUILIBREN = /^((sigmaFlim|tipusAcer)[12]|n1|hores|us)$/;
 
 function mostrarCampsManuals() {
   for (const el of document.querySelectorAll('[data-manual]')) {
@@ -571,9 +571,9 @@ function pintarCapacitat() {
     pintarResultatsCapacitat(null);
     return;
   }
-  const { b1, b2, n1, hores, Qv, sigmaHlim1, sigmaHlim2 } = config.capacitat;
+  const { b1, b2, n1, hores, us, Qv, sigmaHlim1, sigmaHlim2 } = config.capacitat;
   const b = ampladaEfectiva(b1, b2);
-  const [N1, N2] = ciclesVida({ ...parella.entrada, n1, hores });
+  const [N1, N2] = ciclesVida({ ...parella.entrada, n1, hores, us });
   const milions = (N) => new Intl.NumberFormat('ca-ES', { maximumSignificantDigits: 4 }).format(N / 1e6);
   const falten = [
     [b1, 'b₁'], [sigmaHlim1, 'σ_Hlim del pinyó'], [sigmaHlim2, 'σ_Hlim de la roda'],
@@ -589,7 +589,7 @@ function pintarCapacitat() {
     ...(noAplicable ? ["Sense resultat: cal una parella sense errors (vegeu Avisos) i 1 < ε_α < 2"] : []),
   ].join(' · ');
   if (b !== null) {
-    const avisos = avisosCapacitat({ b, d1: parella.rodes[0].d, m: parella.entrada.m, n1, Qv });
+    const avisos = avisosCapacitat({ b, d1: parella.rodes[0].d, n1, Qv });
     for (const a of avisos) llistaAvisos.append(elementAvis(a));
   }
   pintarResultatsCapacitat(capacitat);

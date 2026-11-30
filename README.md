@@ -25,7 +25,7 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
     material i la vida de *Capacitat de càrrega*. Es calcula amb les dents tal com queden tallades (amb el joc).
     És el repartiment per defecte: s'aplica sol en obrir l'aplicació (si no hi ha equilibri,
     s_b1 / s_b2 = 1) i en canviar z₁, z₂, m, a, el joc, el perfil, σ_Flim, el tipus d'acer, n₁, les
-    hores, la corba Y_N o el gruix mínim s_a (també amb *usa a₀* i *Aplica a Dades*). La resta de
+    hores, l'ús de la marxa, la corba Y_N o el gruix mínim s_a (també amb *usa a₀* i *Aplica a Dades*). La resta de
     *Capacitat de càrrega* no hi influeix: en canviar-la es manté s_b1 / s_b2.
     Si l'equilibri queda fora de la **zona admissible** (sense soscavament i amb s_a ≥ mínim a les
     dues rodes), s'aplica el límit més proper i s'indica el motiu (`repartimentFlexio`). Si cap
@@ -38,10 +38,14 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 - **Perfil de la dent generat per tall**: la cremallera ISO 53 rodola sobre la peça en brut i el
   perfil és la traça que hi deixa l'eina (evolvent, acord de peu i soscavament inclosos).
 - **Capacitat de càrrega** (bloc plegable; ISO 6336, mètode simplificat): amplades b₁ i b₂
-  (b = min(b₁, b₂); sense b₂, b₂ = b₁), velocitat n₁, hores de vida (N₁ = 60 n₁ h, N₂ = N₁ z₁ / z₂),
+  (b = min(b₁, b₂); sense b₂, b₂ = b₁), velocitat n₁, hores de vida, % d'ús de la marxa
+  (N₁ = 60 n₁ h · % / 100, N₂ = N₁ z₁ / z₂),
   material de cada roda (típic o manual: σ_Hlim, σ_Flim, corbes de vida, E i ν), K_A, K_Hβ = K_Fβ,
   K_Hα = K_Fα, S_Hmin, S_Fmin i qualitat Q_v (AGMA, de 5 a 11). Les dades es desen al navegador.
   Els materials típics (`MATERIALS`, a `js/capacitat.js`) són orientatius: ISO 6336-5, qualitat MQ.
+  Els valors per defecte de n₁ i de la vida són per a un canvi de marxes de motocicleta: 2000 rpm
+  (motor a 6000 rpm i reducció primària de 3) i 1000 h (100 000 km a 100 km/h de mitjana).
+  El material per defecte és el cementat (SCM415H). L'ús de la marxa és el 100 % mentre no se n'entri cap altre.
   - **Flexió** (`capacitatFlexio`, ISO 6336-3, mètode B, sense Y_ε): σ_FP = σ_Flim · Y_ST · Y_N / S_Fmin
     i F_t = σ_FP · b · m / (Y_F · Y_S · K_A · K_v · K_Fβ · K_Fα) per a cada roda. Fins a 3·10⁶ cicles,
     Y_N depèn del tipus d'acer (també a Equi.Res.).
@@ -54,7 +58,7 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
     limitacions empaten (p. ex. les dues flexions amb Equi.Res.), es marquen totes dues. No n'hi ha
     si la parella té errors o si no es compleix 1 < ε_α < 2.
   - **Càlcul invers** (`coeficientsSeguretat`): S_F1, S_F2 i S_H amb un parell T₁ entrat.
-  - Avisos propis si b / d₁ > 1,2, si b / m és fora de 8–20 o si la velocitat supera la de la corba de K_v.
+  - Avisos propis si b / d₁ > 1,2, si b és fora de 8–15 mm (`AMPLADES`) o si la velocitat supera la de la corba de K_v.
 - **Resultats** (amb explicació de cada fila): diàmetres d, d_b, d_w, d_a, d_f, de forma i d'inici
   de contacte; gruixos s, s_b, s_w, s_a; grau de recobriment ε_α; joc de fons al peu de cada roda
   (separació entre el seu fons i el cap de la conjugada); lliscament específic als extrems del contacte.

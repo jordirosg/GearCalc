@@ -28,7 +28,7 @@ test('normalitzar: descarta valors incorrectes i conserva els bons', () => {
 });
 
 test('flexió: valors per defecte i validació', () => {
-  const defecte = { sigmaFlim1: 300, sigmaFlim2: 300, corbaYN: 'limitat', saMin: 0.3 };
+  const defecte = { sigmaFlim1: 425, sigmaFlim2: 425, corbaYN: 'limitat', saMin: 0.3 };
   assert.deepEqual(configPerDefecte().flexio, defecte);
   assert.deepEqual(normalitzarConfig({ valors: { z1: 20 } }).flexio, defecte); // configuració antiga
   const c = normalitzarConfig({
@@ -44,22 +44,30 @@ test('capacitat: valors per defecte i validació', () => {
   for (const [k, v] of Object.entries(defecte)) assert.ok(capacitatValid(k, v), k);
   assert.deepEqual([defecte.b1, defecte.b2, defecte.KA, defecte.Kbeta, defecte.Kalpha], [null, null, 1.25, 1.3, 1]);
   assert.deepEqual([defecte.SHmin, defecte.SFmin, defecte.Qv, defecte.T1], [1, 1.4, 8, null]);
+  assert.equal(defecte.hores, 100000 / 100); // 100 000 km a 100 km/h
+  assert.deepEqual([defecte.material1, defecte.material2, defecte.us], ['cementat', 'cementat', 100]);
+  assert.deepEqual([capacitatValid('us', 12.5), capacitatValid('us', 0), capacitatValid('us', 101)], [true, false, false]);
+  // el material per defecte té els valors de MATERIALS
+  const c0 = configPerDefecte();
+  for (const i of [1, 2]) aplicarMaterial(c0, i, defecte[`material${i}`]);
+  assert.deepEqual(c0, configPerDefecte());
+  assert.equal(defecte.n1, 6000 / 3); // motor a 6000 rpm i reducció primària de 3
   assert.deepEqual([capacitatValid('T1', 12.5), capacitatValid('T1', 0)], [true, false]);
   const incorrectes = [
     ['b1', 0], ['b1', undefined], ['n1', null], ['hores', -1], ['KA', 0.9], ['Qv', 12], ['Qv', 7.5],
     ['nu1', 0.5], ['E2', 0], ['material1', 'toString'], ['tipusAcer2', 'manual'], ['sigmaHlim1', '730'],
   ];
   for (const [k, v] of incorrectes) assert.equal(capacitatValid(k, v), false, `${k} = ${v}`);
-  const c = normalitzarConfig({ capacitat: { b1: 25, b2: null, n1: -5, Qv: 10, altre: 1 } });
+  const c = normalitzarConfig({ capacitat: { b1: 25, b2: null, n1: -5, us: 0, Qv: 10, altre: 1 } });
   assert.deepEqual(c.capacitat, { ...defecte, b1: 25, Qv: 10 });
 });
 
 test('capacitat: materials típics i manual', () => {
   const desarILlegir = (c) => normalitzarConfig(JSON.parse(JSON.stringify(c)));
   const c = configPerDefecte();
-  aplicarMaterial(c, 1, 'cementat');
-  assert.deepEqual([c.capacitat.sigmaHlim1, c.flexio.sigmaFlim1, c.capacitat.tipusAcer1], [1500, 425, 'cementat']);
-  assert.deepEqual([c.capacitat.sigmaHlim2, c.flexio.sigmaFlim2], [730, 300]); // la roda no canvia
+  aplicarMaterial(c, 1, 'bonificat');
+  assert.deepEqual([c.capacitat.sigmaHlim1, c.flexio.sigmaFlim1, c.capacitat.tipusAcer1], [730, 300, 'bonificat']);
+  assert.deepEqual([c.capacitat.sigmaHlim2, c.flexio.sigmaFlim2], [1500, 425]); // la roda no canvia
   assert.deepEqual(desarILlegir(c), c);
 
   aplicarMaterial(c, 1, 'manual');

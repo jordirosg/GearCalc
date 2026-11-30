@@ -29,6 +29,7 @@ const DADES = {
 
 test('cicles de vida', () => {
   assert.deepEqual(ciclesVida({ z1: 20, z2: 40, n1: 1500, hores: 10000 }), [9e8, 4.5e8]);
+  assert.deepEqual(ciclesVida({ z1: 20, z2: 40, n1: 2000, hores: 1000, us: 25 }), [3e7, 1.5e7]);
 });
 
 test('amplada efectiva', () => {
@@ -206,7 +207,7 @@ function dadesParella(material, canvis = {}) {
   const { sigmaHlim, sigmaFlim, tipusAcer } = MATERIALS[material];
   const { flexio, capacitat } = configPerDefecte();
   return {
-    ...flexio, ...capacitat, b1: 25,
+    ...flexio, ...capacitat, b1: 25, n1: 1500, hores: 10000,
     sigmaFlim1: sigmaFlim, sigmaFlim2: sigmaFlim, sigmaHlim1: sigmaHlim, sigmaHlim2: sigmaHlim,
     tipusAcer1: tipusAcer, tipusAcer2: tipusAcer, ...canvis,
   };
@@ -236,6 +237,14 @@ test('capacitat de la parella: mana la força més petita', () => {
   const f = capacitatParella(parella, dadesParella('cementat', { sigmaFlim1: 100, sigmaFlim2: 200 }));
   assert.deepEqual(f.limitacions.map(({ mana }) => mana), [true, false, false]);
   assert.equal(f.Ft, f.flexio[0].Ft);
+
+  // l'ús de la marxa redueix els cicles de les dues rodes
+  const us = capacitatParella(parella, dadesParella('bonificat', { us: 2 }));
+  for (const i of [0, 1]) {
+    aprop(us.flexio[i].N, 0.02 * c.flexio[i].N, 1e-3);
+    aprop(us.pitting.rodes[i].N, 0.02 * c.pitting.rodes[i].N, 1e-3);
+  }
+  assert.ok(us.Ft > c.Ft);
 
   // b = min(b₁, b₂)
   aprop(capacitatParella(parella, dadesParella('bonificat', { b2: 20 })).Ft, c.Ft * 0.8, 1e-9);
@@ -282,22 +291,20 @@ test('càlcul invers: coeficients de seguretat a partir de les tensions', () => 
   aprop(potencia(95.5, 1000), 10, 1e-12);
 });
 
-test('avisos de b/d₁, b/m i velocitat', () => {
-  const base = { b: 25, d1: 24.75, m: 2.25, n1: 1500, Qv: 8 };
-  const textos = (canvis) => avisosCapacitat({ ...base, ...canvis }).map(({ text }) => text.match(/b \/ (d₁|m)|Velocitat/)[0]);
+test('avisos de b/d₁, amplada i velocitat', () => {
+  const base = { b: 12, d1: 24.75, n1: 1500, Qv: 8 };
+  const textos = (canvis) => avisosCapacitat({ ...base, ...canvis }).map(({ text }) => text.match(/b \/ d₁|Amplada|Velocitat/)[0]);
   assert.deepEqual(textos({}), []);
-  assert.deepEqual(textos({ b: 1.2 * 24.75 }), []); // just als límits
-  assert.deepEqual(textos({ b: 18 }), []);
-  assert.deepEqual(textos({ b: 45, d1: 60 }), []);
-  assert.deepEqual(textos({ b: 30 }), ['b / d₁']);
-  assert.deepEqual(textos({ b: 17 }), ['b / m']);
-  assert.deepEqual(textos({ b: 46 }), ['b / d₁', 'b / m']);
+  assert.deepEqual(textos({ b: 12, d1: 10 }), []); // just als límits
+  assert.deepEqual(textos({ b: 8 }), []);
+  assert.deepEqual(textos({ b: 15 }), []);
+  assert.deepEqual(textos({ b: 12.1, d1: 10 }), ['b / d₁']);
+  assert.deepEqual(textos({ b: 7.9 }), ['Amplada']);
+  assert.deepEqual(textos({ b: 30 }), ['b / d₁', 'Amplada']);
   assert.deepEqual(textos({ n1: 25000 }), ['Velocitat']);
-  // el missatge dona l'amplada límit en mm
-  const text = (canvis) => avisosCapacitat({ ...base, d1: 100, ...canvis })[0].text;
-  assert.equal(text({ b: 10 }), 'Amplada fora del marge recomanat: b / m = 4,44 (b >= 18 mm).');
-  assert.equal(text({ b: 46 }), 'Amplada fora del marge recomanat: b / m = 20,44 (b <= 45 mm).');
-  assert.match(text({ b: 1, m: 0.3 }), /\(b >= 2,4 mm\)/);
+  const text = (b) => avisosCapacitat({ ...base, d1: 100, b })[0].text;
+  assert.equal(text(7.5), 'Amplada fora del marge recomanat: b = 7,5 mm (b >= 8 mm).');
+  assert.equal(text(16), 'Amplada fora del marge recomanat: b = 16 mm (b <= 15 mm).');
 });
 
 test('verificació: geometria i Y_F · Y_S del cas de prova', () => {
@@ -311,7 +318,9 @@ test('verificació: geometria i Y_F · Y_S del cas de prova', () => {
   const c = capacitatParella(parella, dadesParella('bonificat'));
   aprop(c.flexio[0].YF * c.flexio[0].YS, 3.2, 0.05);
   aprop(c.flexio[1].YF * c.flexio[1].YS, 3.3, 0.05);
-  assert.deepEqual(avisosCapacitat({ b: 25, d1: p.d, m: 2.25, n1: 1500, Qv: 8 }), []);
+  // b = 25 mm: b / d₁ i la velocitat compleixen; només surt de les amplades habituals
+  assert.deepEqual(avisosCapacitat({ b: 25, d1: p.d, n1: 1500, Qv: 8 }).map(({ text }) => text),
+    ['Amplada fora del marge recomanat: b = 25 mm (b <= 15 mm).']);
 });
 
 test('verificació: Y_F i Y_S mesurats sobre la trocoide i la línia d\'acció', () => {

@@ -13,7 +13,7 @@ import { repartimentFlexio, corbesFlexio } from './flexio.js';
 import {
   ciclesVida, ampladaEfectiva, potencia, capacitatParella, coeficientsSeguretat, avisosCapacitat,
 } from './capacitat.js';
-import { llegirModels } from './models.js';
+import { llegirModels, parellVelocitatPinyo } from './models.js';
 import { crearPdf } from './pdf.js';
 import { prepararGeneracio, pintarGeneracio, phiAnimacio, avancarAnimacio, caixaGeneracio } from './generacio.js';
 
@@ -388,7 +388,7 @@ const AJUDA = {
 const AJUDA_CAMPS = {
   b1: 'Amplada de dent del pinyó. Es calcula amb la més petita de les dues: b = min(b₁, b₂). Hi ha avís si b és fora de 8–15 mm o si b / d₁ > 1,2.',
   b2: 'Amplada de dent de la roda. Si es deixa buida, és igual que b₁. Es calcula amb b = min(b₁, b₂).',
-  n1: "Velocitat de gir del pinyó. Intervé en els cicles, el factor dinàmic K_v i la potència. Per defecte, 2000 rpm: motor a 6000 rpm i reducció primària de 3.",
+  n1: "Velocitat de gir del pinyó. Intervé en els cicles, el factor dinàmic K_v i la potència. Per defecte, 2000 rpm: motor a 6000 rpm i reducció primària de 3. En triar una marxa a Models, es calcula amb la potència, el parell i la reducció primària del model.",
   hores: 'Vida de tot el canvi, sumant totes les marxes. Per defecte, 1000 h: 100 000 km a 100 km/h de mitjana.',
   us: "Part de les hores en què aquesta marxa transmet la potència. Redueix els cicles: N₁ = 60 · n₁ · h · % / 100. Amb el 100 %, la marxa treballa tota la vida (el cas més desfavorable).",
   material: 'Omple σ_Hlim, σ_Flim i les corbes de vida amb valors típics. Amb Manual es poden triar també les corbes de vida, E i ν.',
@@ -777,7 +777,7 @@ async function obrirModels() {
   const triat = $('model').selectedOptions[0]?.textContent; // es manté el model triat
   $('model').replaceChildren(...models.map(({ nom }, i) => new Option(nom, i, false, nom === triat)));
   pintarMarxes();
-  mostrarNotaModels(error || "Toca una marxa per copiar-la a Dades, amb el % d'ús. El joc i el perfil no canvien.", Boolean(error));
+  mostrarNotaModels(error || "Toca una marxa per copiar-la a Dades, amb el % d'ús, T₁ i n₁. El joc i el perfil no canvien.", Boolean(error));
 }
 
 function pintarMarxes() {
@@ -804,16 +804,15 @@ function pintarMarxes() {
 }
 
 /**
- * Posa z1, z2, m, a i el % d'ús de la marxa a Dades (el joc i el perfil es mantenen) i obre el calaix.
- * Si la marxa no té % d'ús, es manté el que hi hagi.
+ * Posa z1, z2, m, a, el % d'ús de la marxa, i T₁ i n₁ del model a Dades (el joc i el perfil es mantenen)
+ * i obre el calaix. Si no hi ha % d'ús, o T₁ i n₁, es manté el que hi hagi.
  */
-function copiarMarxa({ a }, { z1, z2, m, tpc }) {
-  for (const [k, v] of Object.entries({ z1, z2, m, a })) entrades[k].value = String(v);
-  if (tpc !== undefined) {
-    config.capacitat.us = tpc;
-    omplirCapacitat(['us']);
-    desarConfig();
-  }
+function copiarMarxa(model, { z1, z2, m, tpc }) {
+  for (const [k, v] of Object.entries({ z1, z2, m, a: model.a })) entrades[k].value = String(v);
+  const capacitat = { ...parellVelocitatPinyo(model), ...(tpc !== undefined && { us: tpc }) };
+  Object.assign(config.capacitat, capacitat);
+  omplirCapacitat(Object.keys(capacitat));
+  desarConfig();
   finestraModels.close();
   obrirCalaix(true, 'dades');
   recalcular({ encaixar: true, equilibrar: true });

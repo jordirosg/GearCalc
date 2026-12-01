@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { llegirModels } from '../js/models.js';
+import { llegirModels, parellVelocitatPinyo } from '../js/models.js';
+import { potencia } from '../js/capacitat.js';
 
 const MODEL = { nom: 'P', a: 43, marxes: [{ z1: 10, z2: 26, m: 2.25 }, { z1: 13, z2: 21, m: 2.5 }] };
 const llegir = (...models) => llegirModels(JSON.stringify(models));
@@ -31,6 +32,31 @@ test("models: el % d'ús (tpc) és opcional, i ha de ser més gran que 0 i com a
   for (const tpc of [0.5, 35, 100]) assert.equal(llegir(ambMarxa({ tpc }))[0].marxes[1].tpc, tpc);
   assert.equal(llegir(MODEL)[0].marxes[1].tpc, undefined);
   for (const tpc of [0, -5, 101, '35', null]) assert.throws(() => llegir(ambMarxa({ tpc })), /P, 2a marxa: tpc/, String(tpc));
+});
+
+test('models: pot, t i rp són opcionals; pot i t han de ser més grans que 0, i rp, més gran que 1', () => {
+  const motor = { pot: 13.32, t: 22.71, rp: 2.65 };
+  assert.deepEqual(llegir({ ...MODEL, ...motor }), [{ ...MODEL, ...motor }]);
+  for (const k of ['pot', 't', 'rp']) {
+    for (const v of [0, -5, '22.71', null]) {
+      assert.throws(() => llegir({ ...MODEL, [k]: v }), new RegExp(`^Error: P: .*\\(${k}\\)`), `${k} = ${v}`);
+    }
+  }
+  for (const rp of [0.377, 1]) assert.throws(() => llegir({ ...MODEL, rp }), /\(rp\)/, String(rp));
+});
+
+test("models: T1 i n1 a l'eix del pinyó, només si hi ha pot, t i rp", () => {
+  const motor = { pot: 13.32, t: 22.71, rp: 2.65 };
+  assert.deepEqual(parellVelocitatPinyo(motor), { T1: 60.18, n1: 2114 });
+  for (const k of ['pot', 't', 'rp']) assert.equal(parellVelocitatPinyo({ ...motor, [k]: undefined }), null);
+});
+
+test('models.json: tots els models tenen T1 i n1, amb la potència del motor', () => {
+  for (const model of llegirModels(readFileSync(new URL('../models.json', import.meta.url), 'utf8'))) {
+    const r = parellVelocitatPinyo(model);
+    assert.ok(r, model.nom);
+    assert.ok(Math.abs(potencia(r.T1, r.n1) / model.pot - 1) < 1e-3, model.nom);
+  }
 });
 
 test("models.json: els % d'ús de cada model sumen 100, o no n'hi ha cap", () => {

@@ -91,8 +91,8 @@ Pensada per a pantalla vertical de mòbil: el pinyó a dalt i la roda a baix.
 ## Models
 
 Botó **Models** de la pantalla principal. Obre una finestra per triar un model de motocicleta i una de
-les seves marxes; en tocar-la, z₁, z₂, m, a i el % d'ús de la marxa es copien a Dades i s'aplica
-Equi.Res. El joc, el perfil i la resta de dades de capacitat no canvien.
+les seves marxes; en tocar-la, z₁, z₂, m, a, el % d'ús de la marxa, i T₁ i n₁ del model es copien a
+Dades i s'aplica Equi.Res. El joc, el perfil i la resta de dades de capacitat no canvien.
 
 Els models surten de `models.json` (UTF-8), que es torna a llegir cada vegada que s'obre la finestra:
 
@@ -103,12 +103,16 @@ Els models surten de `models.json` (UTF-8), que es torna a llegir cada vegada qu
   { "z1": 17, "z2": 19, "m": 2.25, "tpc": 20 },
   { "z1": 18, "z2": 15, "m": 2.5, "tpc": 30 },
   { "z1": 22, "z2": 15, "m": 2.25, "tpc": 35 }
-] }
+], "pot": 13.32, "t": 22.71, "rp": 2.650 }
 ```
 
 - Les marxes van en ordre, des de la primera. Els decimals s'escriuen amb punt i els números, sense cometes.
 - `tpc` és el % d'ús de la marxa (més gran que 0 i com a màxim 100). Els d'un model han de sumar 100 (ho
   comproven els tests). És opcional: si una marxa no en té, es manté el % que hi hagi a Dades.
+- `pot` (kW) i `t` (N·m) són la potència i el parell del motor, i `rp` (més gran que 1), la reducció
+  primària: dents de la roda primària / dents del pinyó primari. Amb aquests valors es calculen els de
+  l'eix del pinyó, sense pèrdues i iguals per a totes les marxes: T₁ = t · rp i n₁ = 9550 · pot / (t · rp).
+  Són opcionals: si en falta algun, es mantenen els T₁ i n₁ que hi hagi a Dades.
 - `id`, `grup` i `numero` només són informatius: l'aplicació no els fa servir.
 - Si hi ha cap error, la finestra indica a quin model i marxa és, i no es carrega cap model.
 - Amb a = 43 mm, el mòdul depèn de z₁ + z₂: 2 si sumen de 40 a 43, 2,25 de 36 a 38 i 2,5 de 32 a 34
